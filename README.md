@@ -4,6 +4,10 @@ Application qui classe des offres d'emploi selon les compétences d'un
 candidat, et indique pour chaque offre les compétences manquantes et où
 les apprendre gratuitement.
 
+## ▶️ Démo en ligne
+
+**https://ai-job-matcher-ma.streamlit.app** — essaie-la sans rien installer : dépose ton CV (PDF), colle une offre, obtiens ton score.
+
 ## Ce que fait la V2
 
 - **Analyser une offre réelle** : dépose ton CV (PDF) ou colle son texte,
@@ -60,7 +64,7 @@ python3 matcher.py
 
 1. ~~Extraction automatique des compétences depuis un CV (PDF).~~ ✅ V2
 2. ~~Extraction des compétences des descriptions d'offres.~~ ✅ V2 (catalogue + synonymes)
-3. Démo publique en ligne pour que chacun puisse l'essayer sans rien installer.
+3. ~~Démo publique en ligne.~~ ✅ https://ai-job-matcher-ma.streamlit.app
 4. Suivi des candidatures par offre.
 5. Côté entreprises : publier une offre et classer les candidats reçus.
 
