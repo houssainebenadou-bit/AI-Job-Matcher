@@ -158,8 +158,10 @@ def analyse_ia(cv_text, offer_text, score_info=None):
                     "Réessaie plus tard ; l'analyse par catalogue "
                     "ci-dessus reste valable.") from None
             last_code = exc.code
-            if exc.code != 404:
+            if exc.code not in (404, 500, 503):
                 break  # autre erreur : changer de modèle n'aidera pas
+            # 404 modèle indisponible, 500/503 modèle surchargé :
+            # on essaie le modèle suivant.
         except (urllib.error.URLError, TimeoutError, OSError):
             raise GeminiError(
                 "Impossible de joindre le service d'IA (réseau ou délai "
