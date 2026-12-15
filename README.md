@@ -4,7 +4,21 @@ Application qui classe des offres d'emploi selon les compétences d'un
 candidat, et indique pour chaque offre les compétences manquantes et où
 les apprendre gratuitement.
 
-## Ce que fait la V1
+## Ce que fait la V2
+
+- **Analyser une offre réelle** : dépose ton CV (PDF) ou colle son texte,
+  colle le texte d'une offre (Indeed, LinkedIn, Rekrute…), et obtiens ton
+  **score de compatibilité**, les compétences que tu as déjà et celles qui
+  te manquent, avec une ressource gratuite pour chacune. Le CV est traité
+  en mémoire pendant la session : rien n'est enregistré ni envoyé à un
+  service externe.
+- **Catalogue de compétences** (`matcher.py`) : une soixantaine de
+  compétences fréquentes dans les offres marocaines (informatique, gestion,
+  commerce, administratif, langues), détectées dans le texte libre avec
+  leurs variantes d'écriture (« MySQL » → SQL, « English » → Anglais),
+  sans clé API.
+
+## Ce que faisait la V1 (toujours incluse, onglet « Offres d'exemple »)
 
 - **Matching** : le score est la part des compétences requises que le
   candidat possède déjà (`matcher.py`, Python pur, sans clé API).
@@ -44,10 +58,11 @@ python3 matcher.py
 
 ## Roadmap
 
-1. Extraction automatique des compétences depuis un CV (PDF).
-2. Flux d'offres réel au lieu des 8 exemples.
-3. Extraction des compétences des descriptions d'offres (NLP).
+1. ~~Extraction automatique des compétences depuis un CV (PDF).~~ ✅ V2
+2. ~~Extraction des compétences des descriptions d'offres.~~ ✅ V2 (catalogue + synonymes)
+3. Démo publique en ligne pour que chacun puisse l'essayer sans rien installer.
 4. Suivi des candidatures par offre.
+5. Côté entreprises : publier une offre et classer les candidats reçus.
 
 ## Structure
 
