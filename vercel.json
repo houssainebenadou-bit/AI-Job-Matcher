@@ -1,5 +1,8 @@
 {
   "functions": {
+    "app.py": {
+      "includeFiles": "data/**"
+    },
     "api/index.py": {
       "includeFiles": "data/**"
     }
