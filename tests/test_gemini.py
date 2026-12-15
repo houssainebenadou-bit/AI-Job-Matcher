@@ -211,7 +211,7 @@ def test_limite_ia_5_par_minute(monkeypatch):
         assert "Ok" in client.post(
             "/analyser", data=data).get_data(as_text=True)
     resp = client.post("/analyser", data=data)
-    assert "Limite d'analyses IA" in resp.get_data(as_text=True)
+    assert "analyses IA atteinte" in resp.get_data(as_text=True)
     assert len(appels) == 5
     web_app._ai_rate_limit_hits.clear()
     web_app._rate_limit_hits.clear()
