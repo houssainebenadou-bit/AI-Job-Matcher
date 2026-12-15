@@ -6,8 +6,7 @@ les apprendre gratuitement.
 
 ## ▶️ Démo en ligne
 
-**Version web (Flask, toujours en ligne)** — dépose ton CV (PDF), colle une offre, obtiens ton score, sans rien installer.
-Version Streamlit : https://ai-job-matcher-ma.streamlit.app
+**https://ai-job-matcher-ma.vercel.app** — version web Flask, toujours en ligne : dépose ton CV (PDF), colle une offre, obtiens ton score, sans rien installer.
 
 ## Ce que fait la V2
 
@@ -73,7 +72,7 @@ python3 matcher.py
 
 1. ~~Extraction automatique des compétences depuis un CV (PDF).~~ ✅ V2
 2. ~~Extraction des compétences des descriptions d'offres.~~ ✅ V2 (catalogue + synonymes)
-3. ~~Démo publique en ligne.~~ ✅ https://ai-job-matcher-ma.streamlit.app
+3. ~~Démo publique en ligne.~~ ✅ https://ai-job-matcher-ma.vercel.app
 4. Suivi des candidatures par offre.
 5. Côté entreprises : publier une offre et classer les candidats reçus.
 
