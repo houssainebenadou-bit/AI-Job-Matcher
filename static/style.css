@@ -43,7 +43,7 @@ main { max-width: 980px; margin: 0 auto; padding: 1.4rem 1rem 1rem; }
 
 label { display: block; font-weight: 600; font-size: .92rem; margin: .6rem 0 .35rem; }
 
-textarea {
+textarea, input[type="url"] {
   width: 100%;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
@@ -51,7 +51,7 @@ textarea {
   font: inherit;
   resize: vertical;
 }
-textarea:focus { outline: 2px solid #2563eb; border-color: transparent; }
+textarea:focus, input[type="url"]:focus { outline: 2px solid #2563eb; border-color: transparent; }
 
 .file-label {
   display: inline-block;

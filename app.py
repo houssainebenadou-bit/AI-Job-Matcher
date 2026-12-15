@@ -14,6 +14,7 @@ import io
 from flask import Flask, render_template, request
 
 from matcher import analyse_offer, extract_skills, skill_label
+from offer_fetch import OfferFetchError, fetch_offer_text
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024  # CV PDF : 4 Mo max
@@ -33,14 +34,21 @@ def read_cv_pdf(uploaded) -> str:
 @app.route("/")
 def index():
     return render_template("index.html", result=None, error=None,
-                           cv_text="", offer_text="", cv_skills=[])
+                           cv_text="", offer_text="", offer_url="", cv_skills=[])
 
 
 @app.route("/analyser", methods=["POST"])
 def analyser():
     cv_text = request.form.get("cv_text", "").strip()
     offer_text = request.form.get("offer_text", "").strip()
+    offer_url = request.form.get("offer_url", "").strip()
     error = None
+
+    if offer_url and not offer_text:
+        try:
+            offer_text = fetch_offer_text(offer_url)
+        except OfferFetchError as exc:
+            error = str(exc)
 
     uploaded = request.files.get("cv_pdf")
     if uploaded and uploaded.filename:
@@ -72,6 +80,7 @@ def analyser():
     cv_skills = [skill_label(k) for k in extract_skills(cv_text)] if cv_text else []
     return render_template("index.html", result=result, error=error,
                            cv_text=cv_text, offer_text=offer_text,
+                           offer_url=offer_url,
                            cv_skills=cv_skills)
 
 
@@ -80,7 +89,7 @@ def too_large(_error):
     return render_template(
         "index.html", result=None,
         error="Fichier trop volumineux : le CV PDF doit faire moins de 4 Mo.",
-        cv_text="", offer_text="", cv_skills=[]), 413
+        cv_text="", offer_text="", offer_url="", cv_skills=[]), 413
 
 
 if __name__ == "__main__":

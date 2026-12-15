@@ -16,6 +16,10 @@ les apprendre gratuitement.
   te manquent, avec une ressource gratuite pour chacune. Le CV est traité
   en mémoire pendant la session : rien n'est enregistré ni envoyé à un
   service externe.
+- **Coller le lien de l'offre** : le site essaie de lire la page
+  automatiquement (données structurées JobPosting ou texte visible) ;
+  si le site bloque la lecture, coller le texte reste possible.
+  Liens privés/locaux refusés (protection SSRF).
 - **Critères au-delà des compétences** : niveaux de langues (B1, B2,
   courant…), années d'expérience et diplôme (Bac+3, Master…) détectés
   dans l'offre et comparés au CV. Score global = compétences 70 % +

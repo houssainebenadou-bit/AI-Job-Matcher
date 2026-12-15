@@ -38,8 +38,11 @@
 
         <section class="card">
           <h2>2️⃣ L'offre d'emploi</h2>
-          <label for="offer_text">Colle le texte complet de l'offre (Indeed, LinkedIn, Rekrute…)</label>
-          <textarea id="offer_text" name="offer_text" rows="11"
+          <label for="offer_url">🔗 Colle le lien de l'offre (on essaie de la lire)</label>
+          <input type="url" id="offer_url" name="offer_url" value="{{ offer_url }}"
+                 placeholder="https://…">
+          <label for="offer_text">…ou colle le texte complet de l'offre (Indeed, LinkedIn, Rekrute…)</label>
+          <textarea id="offer_text" name="offer_text" rows="9"
             placeholder="Exemple : Nous recherchons un assistant data maîtrisant Python, SQL, Power BI et Excel. Anglais souhaité…">{{ offer_text }}</textarea>
         </section>
       </div>
