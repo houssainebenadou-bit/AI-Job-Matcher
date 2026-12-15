@@ -147,8 +147,10 @@ def analyse_ia(cv_text, offer_text, score_info=None):
                 "Quota gratuit de l'IA atteint pour le moment. "
                 "Réessaie plus tard ; l'analyse par catalogue "
                 "ci-dessus reste valable.") from None
+        # Code HTTP seulement (jamais le corps brut ni la clé) : il aide
+        # le propriétaire à diagnostiquer (400 modèle, 401/403 clé…).
         raise GeminiError(
-            "L'analyse IA a échoué (erreur du service Google). "
+            f"L'analyse IA a échoué (erreur Google {exc.code}). "
             "Réessaie dans un moment.") from None
     except (urllib.error.URLError, TimeoutError, OSError):
         raise GeminiError(
