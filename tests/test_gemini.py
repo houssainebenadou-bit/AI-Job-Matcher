@@ -62,7 +62,7 @@ def test_analyse_ia_succes(monkeypatch):
                         score_info={"score": 50, "matched": ["Python"],
                                     "missing": ["Power BI"]})
     assert result == ANALYSE
-    assert "gemini-2.5-flash:generateContent" in captured["url"]
+    assert "gemini-3.5-flash-lite:generateContent" in captured["url"]
     assert captured["key"] == "cle-de-test"
     assert captured["timeout"] == 25
 
