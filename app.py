@@ -138,22 +138,28 @@ def analyser():
         else:
             result = analyse_offer(cv_text, offer_text)
             if not result["required"]:
-                errors.append(
-                    "Aucune compétence du catalogue détectée dans cette "
-                    "offre. Vérifie que le texte collé contient bien les "
-                    "compétences demandées (profil recherché, prérequis…).")
+                # Aucune compétence du catalogue : pas de score, mais
+                # l'IA (si demandée) peut quand même analyser l'offre.
+                if not use_ai:
+                    errors.append(
+                        "Aucune compétence du catalogue détectée dans "
+                        "cette offre. Vérifie que le texte collé "
+                        "contient bien les compétences demandées "
+                        "(profil recherché, prérequis…), ou coche "
+                        "l'analyse IA pour une lecture libre de l'offre.")
                 result = None
 
-    # Analyse IA uniquement si demandée ET si l'analyse par catalogue
-    # a réussi ; son échec ne masque jamais le résultat ci-dessus.
+    # Analyse IA uniquement si demandée ; son échec ne masque jamais
+    # le résultat par catalogue quand il existe.
     ai_result = ai_error = None
-    if use_ai and result is not None:
+    if use_ai and cv_text and offer_text and not errors:
         try:
-            ai_result = analyse_ia(cv_text, offer_text, score_info={
-                "score": result["score"],
-                "matched": result["matched"],
-                "missing": result["missing"],
-            })
+            ai_result = analyse_ia(
+                cv_text, offer_text,
+                score_info=({"score": result["score"],
+                             "matched": result["matched"],
+                             "missing": result["missing"]}
+                            if result else None))
         except GeminiError as exc:
             ai_error = str(exc)
 

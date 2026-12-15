@@ -179,3 +179,17 @@ def test_modele_404_repli_sur_autre_modele(monkeypatch):
                         fake_urlopen)
     assert gemini_analyse.analyse_ia("cv", "offre")["resume"] == "Ok"
     assert len(appels) == 2
+
+
+def test_ia_sans_competence_catalogue(monkeypatch):
+    """Offre sans compétence du catalogue + IA cochée -> IA quand même."""
+    monkeypatch.setattr(web_app, "analyse_ia", lambda cv, offre,
+                        score_info=None: {
+        "resume": "Analyse libre", "points_forts": [], "ecarts": [],
+        "conseils": [], "competences_implicites": []})
+    resp = client.post("/analyser", data={
+        "cv_text": "Expérience en accueil et service",
+        "offer_text": "Nous cherchons une personne motivée et ponctuelle",
+        "use_ai": "on"})
+    assert resp.status_code == 200
+    assert "Analyse libre" in resp.get_data(as_text=True)
