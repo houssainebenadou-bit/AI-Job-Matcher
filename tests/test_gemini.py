@@ -193,3 +193,25 @@ def test_ia_sans_competence_catalogue(monkeypatch):
         "use_ai": "on"})
     assert resp.status_code == 200
     assert "Analyse libre" in resp.get_data(as_text=True)
+
+
+def test_limite_ia_5_par_minute(monkeypatch):
+    """La 6e analyse IA dans la minute est refusée, catalogue intact."""
+    appels = []
+    monkeypatch.setattr(web_app, "analyse_ia",
+                        lambda cv, offre, score_info=None: appels.append(1)
+                        or {"resume": "Ok", "points_forts": [],
+                            "ecarts": [], "conseils": [],
+                            "competences_implicites": []})
+    web_app._ai_rate_limit_hits.clear()
+    web_app._rate_limit_hits.clear()
+    data = {"cv_text": "Python, SQL",
+            "offer_text": "Python, SQL, Power BI", "use_ai": "on"}
+    for _ in range(5):
+        assert "Ok" in client.post(
+            "/analyser", data=data).get_data(as_text=True)
+    resp = client.post("/analyser", data=data)
+    assert "Limite d'analyses IA" in resp.get_data(as_text=True)
+    assert len(appels) == 5
+    web_app._ai_rate_limit_hits.clear()
+    web_app._rate_limit_hits.clear()

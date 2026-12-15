@@ -29,8 +29,10 @@ MAX_PDF_PAGES = 15
 
 # Rate limit simple, en mémoire : 20 requêtes / minute / IP sur /analyser.
 RATE_LIMIT_MAX = 20
+AI_RATE_LIMIT_MAX = 5  # analyses IA / minute / IP (protège le quota)
 RATE_LIMIT_WINDOW = 60  # secondes
 _rate_limit_hits = defaultdict(deque)
+_ai_rate_limit_hits = defaultdict(deque)
 _rate_limit_lock = threading.Lock()
 
 
@@ -42,14 +44,14 @@ def _client_ip() -> str:
     return request.remote_addr or "inconnue"
 
 
-def _rate_limited(ip: str) -> bool:
+def _rate_limited(ip: str, bucket=None, limit=RATE_LIMIT_MAX) -> bool:
     """True si l'IP a dépassé la limite sur la fenêtre glissante."""
     now = time.monotonic()
     with _rate_limit_lock:
-        hits = _rate_limit_hits[ip]
+        hits = (bucket if bucket is not None else _rate_limit_hits)[ip]
         while hits and hits[0] <= now - RATE_LIMIT_WINDOW:
             hits.popleft()
-        if len(hits) >= RATE_LIMIT_MAX:
+        if len(hits) >= limit:
             return True
         hits.append(now)
         return False
@@ -153,6 +155,19 @@ def analyser():
     # le résultat par catalogue quand il existe.
     ai_result = ai_error = None
     if use_ai and cv_text and offer_text and not errors:
+        if _rate_limited(_client_ip(), _ai_rate_limit_hits,
+                         AI_RATE_LIMIT_MAX):
+            ai_error = ("Limite d'analyses IA atteinte pour le moment "
+                        "(5 par minute). Réessaie dans une minute ; "
+                        "l'analyse par catalogue ci-dessus reste "
+                        "valable.")
+            return _render(result=result, error=None, cv_text=cv_text,
+                           offer_text=offer_text, offer_url=offer_url,
+                           cv_skills=([skill_label(k) for k in
+                                       extract_skills(cv_text)]
+                                      if cv_text else []),
+                           ai_result=None, ai_error=ai_error,
+                           use_ai=use_ai)
         try:
             ai_result = analyse_ia(
                 cv_text, offer_text,
