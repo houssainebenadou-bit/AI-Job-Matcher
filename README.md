@@ -6,7 +6,8 @@ les apprendre gratuitement.
 
 ## ▶️ Démo en ligne
 
-**https://ai-job-matcher-ma.streamlit.app** — essaie-la sans rien installer : dépose ton CV (PDF), colle une offre, obtiens ton score.
+**Version web (Flask, toujours en ligne)** — dépose ton CV (PDF), colle une offre, obtiens ton score, sans rien installer.
+Version Streamlit : https://ai-job-matcher-ma.streamlit.app
 
 ## Ce que fait la V2
 
@@ -37,11 +38,19 @@ les apprendre gratuitement.
 
 ## Lancer le projet
 
-Version complète (Streamlit) :
+Version web (Flask + HTML/CSS/JavaScript, celle déployée sur Vercel) :
 
 ```bash
 pip install -r requirements.txt
-streamlit run app.py
+python3 app.py
+# puis ouvrir http://127.0.0.1:5000
+```
+
+Version Streamlit :
+
+```bash
+pip install -r requirements.txt
+streamlit run streamlit_app.py
 ```
 
 Version légère, sans aucune installation (Python standard seul) :
