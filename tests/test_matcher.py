@@ -169,3 +169,16 @@ if __name__ == "__main__":
             fn()
             print(f"✓ {name}")
     print("Tous les tests passent.")
+
+
+def test_catalogue_embarque_synchronise():
+    """skills_data.py (repli Vercel) == data/skills.json (source)."""
+    import json
+    from pathlib import Path
+
+    from skills_data import SKILLS as embedded
+
+    source = json.loads(
+        (Path(__file__).parent.parent / "data" / "skills.json").read_text(
+            encoding="utf-8"))["skills"]
+    assert embedded == source

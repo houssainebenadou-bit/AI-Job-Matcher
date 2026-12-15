@@ -21,9 +21,18 @@ BASE = Path(__file__).parent
 
 
 def _load_catalogue():
-    """Charger data/skills.json : libellés, variantes, alias, ressources."""
-    data = json.loads((BASE / "data" / "skills.json").read_text(encoding="utf-8"))
-    return data["skills"]
+    """Charger data/skills.json : libellés, variantes, alias, ressources.
+
+    Sur Vercel, data/ n'est pas toujours dans le bundle de la fonction :
+    on retombe alors sur la copie embarquée skills_data.py (même contenu,
+    vérifié par test).
+    """
+    path = BASE / "data" / "skills.json"
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))["skills"]
+    from skills_data import SKILLS as embedded
+
+    return embedded
 
 
 # Source unique de vérité (anciennement SYNONYMS + SKILL_CATALOG +
