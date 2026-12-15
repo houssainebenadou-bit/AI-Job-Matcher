@@ -64,7 +64,7 @@ def test_analyse_ia_succes(monkeypatch):
     assert result == ANALYSE
     assert "gemini-3.5-flash-lite:generateContent" in captured["url"]
     assert captured["key"] == "cle-de-test"
-    assert captured["timeout"] == 25
+    assert captured["timeout"] == 15
 
 
 def test_analyse_ia_sans_cle(monkeypatch):
