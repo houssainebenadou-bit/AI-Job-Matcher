@@ -17,10 +17,11 @@ if (exampleBtn) {
   exampleBtn.addEventListener("click", () => {
     document.getElementById("cv_text").value =
       "Licence en informatique de gestion. Compétences : Python, SQL, Excel, " +
-      "français, anglais, Git, HTML, CSS, JavaScript.";
+      "français courant, anglais B1, Git, HTML, CSS, JavaScript. " +
+      "1 an d'expérience en stage.";
     document.getElementById("offer_text").value =
-      "Nous recherchons un assistant data maîtrisant Python, SQL, Power BI " +
-      "et Excel pour nos rapports hebdomadaires. Anglais souhaité.";
+      "Assistant data Bac+3, 2 ans d'expérience minimum. Python, SQL, Power BI, " +
+      "Excel. Français courant et anglais B2 exigés.";
     document.querySelector(".actions").scrollIntoView({ behavior: "smooth" });
   });
 }

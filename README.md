@@ -16,6 +16,10 @@ les apprendre gratuitement.
   te manquent, avec une ressource gratuite pour chacune. Le CV est traité
   en mémoire pendant la session : rien n'est enregistré ni envoyé à un
   service externe.
+- **Critères au-delà des compétences** : niveaux de langues (B1, B2,
+  courant…), années d'expérience et diplôme (Bac+3, Master…) détectés
+  dans l'offre et comparés au CV. Score global = compétences 70 % +
+  critères 30 % quand des critères sont détectés.
 - **Catalogue de compétences** (`matcher.py`) : une soixantaine de
   compétences fréquentes dans les offres marocaines (informatique, gestion,
   commerce, administratif, langues), détectées dans le texte libre avec

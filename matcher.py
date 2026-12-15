@@ -256,9 +256,20 @@ def analyse_offer(cv_text: str, offer_text: str, extra_skills=None):
     required_keys = extract_skills(offer_text)
     matched = [k for k in required_keys if k in cv_keys]
     missing = [k for k in required_keys if k not in cv_keys]
-    score = round(100 * len(matched) / len(required_keys)) if required_keys else 0
+    skills_score = round(100 * len(matched) / len(required_keys)) if required_keys else 0
+    criteria = analyse_criteria(cv_text, offer_text)
+    known = [c for c in criteria if c["status"] in ("ok", "ko")]
+    if known:
+        criteria_score = round(100 * sum(c["status"] == "ok" for c in known) / len(known))
+        score = round(0.7 * skills_score + 0.3 * criteria_score)
+    else:
+        criteria_score = None
+        score = skills_score
     return {
         "score": score,
+        "skills_score": skills_score,
+        "criteria_score": criteria_score,
+        "criteria": criteria,
         "required": [skill_label(k) for k in required_keys],
         "matched": [skill_label(k) for k in matched],
         "missing": [skill_label(k) for k in missing],
@@ -268,3 +279,152 @@ def analyse_offer(cv_text: str, offer_text: str, extra_skills=None):
             for k in missing
         ],
     }
+
+
+# ---------------------------------------------------------------------------
+# V2.1 — critères au-delà des compétences : niveaux de langues, expérience
+# et diplôme. Chaque critère détecté dans l'offre est comparé au CV et
+# affiché séparément ; le score global pondère les compétences à 70 % et
+# ces critères à 30 % (100 % compétences si aucun critère n'est détecté).
+# ---------------------------------------------------------------------------
+
+CEFR_ORDER = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5, "C2": 6}
+LEVEL_WORDS = {
+    "debutant": "A2", "elementaire": "A2", "intermediaire": "B1",
+    "bon niveau": "B2", "avance": "C1", "courant": "C1",
+    "bilingue": "C2", "langue maternelle": "C2", "parfaitement": "C1",
+    "maitrise": "C1", "excellent": "C1", "fluent": "C1", "native": "C2",
+}
+LANGUAGES = {
+    "francais": "Français", "anglais": "Anglais", "arabe": "Arabe",
+    "darija": "Darija", "espagnol": "Espagnol", "allemand": "Allemand",
+    "english": "Anglais", "french": "Français",
+}
+
+
+def extract_language_levels(text: str):
+    """Niveaux de langues mentionnés : {'Français': 'C1', ...}.
+
+    Cherche un niveau (B2, courant, bilingue…) près du nom de la langue,
+    dans une fenêtre de quelques mots avant/après.
+    """
+    if not text:
+        return {}
+    norm = normalise(text)
+    levels = {}
+    for lang_key, label in LANGUAGES.items():
+        for match in re.finditer(r"(?<![a-z])" + lang_key + r"(?![a-z])", norm):
+            start = max(0, match.start() - 40)
+            window = norm[start:match.end() + 40]
+            lang_pos = match.start() - start
+            # Le niveau retenu est celui le plus proche du nom de la langue,
+            # pour ne pas attribuer le B2 de l'anglais au français voisin.
+            candidates = []
+            for cefr in re.finditer(r"\b([abc][12])\b", window):
+                candidates.append((abs(cefr.start() - lang_pos),
+                                   cefr.group(1).upper()))
+            for word, level in LEVEL_WORDS.items():
+                pos = window.find(word)
+                if pos != -1:
+                    candidates.append((abs(pos - lang_pos), level))
+            found = min(candidates)[1] if candidates else None
+            if found and (label not in levels
+                          or CEFR_ORDER[found] > CEFR_ORDER[levels[label]]):
+                levels[label] = found
+    return levels
+
+
+def extract_experience_years(text: str):
+    """Années d'expérience mentionnées (le maximum trouvé), ou None."""
+    if not text:
+        return None
+    norm = normalise(text)
+    years = []
+    for pattern in (r"(\d{1,2})\s*ans?\s+d'experience",
+                    r"experience\s+(?:de\s+|d'au moins\s+|minimum\s+)?(\d{1,2})\s*ans?",
+                    r"minimum\s+(\d{1,2})\s*ans?",
+                    r"(\d{1,2})\s*years?\s+(?:of\s+)?experience"):
+        years += [int(y) for y in re.findall(pattern, norm)]
+    if years:
+        return max(years)
+    if "debutant accepte" in norm or "premiere experience" in norm \
+            or "sans experience" in norm:
+        return 0
+    return None
+
+
+EDUCATION_LEVELS = [
+    (6, "Doctorat", [r"doctorat", r"\bphd\b"]),
+    (5, "Master / Ingénieur (Bac+5)",
+     [r"bac\s*\+\s*5", r"\bmaster\b", r"ingenieur", r"m2\b"]),
+    (4, "Bac+4", [r"bac\s*\+\s*4", r"maitrise"]),
+    (3, "Licence (Bac+3)", [r"bac\s*\+\s*3", r"\blicence\b", r"bachelor"]),
+    (2, "Bac+2", [r"bac\s*\+\s*2", r"\bbts\b", r"\bdut\b", r"\bdeug\b",
+                  r"technicien specialise"]),
+    (1, "Bac", [r"\bbaccalaureat\b", r"niveau bac", r"\bbac\b"]),
+]
+
+
+def extract_education(text: str):
+    """Plus haut diplôme mentionné : (rang, libellé) ou None."""
+    if not text:
+        return None
+    norm = normalise(text)
+    for rank, label, patterns in EDUCATION_LEVELS:
+        if any(re.search(p, norm) for p in patterns):
+            return rank, label
+    return None
+
+
+def analyse_criteria(cv_text: str, offer_text: str):
+    """Comparer langues / expérience / diplôme entre CV et offre.
+
+    Retourne une liste de critères détectés dans l'offre :
+    {label, required, yours, status: ok | ko | unknown}.
+    """
+    criteria = []
+
+    offer_langs = extract_language_levels(offer_text)
+    cv_langs = extract_language_levels(cv_text)
+    cv_lang_names = {skill_label(k) for k in extract_skills(cv_text)}
+    for label, level in offer_langs.items():
+        yours = cv_langs.get(label)
+        if yours:
+            status = "ok" if CEFR_ORDER[yours] >= CEFR_ORDER[level] else "ko"
+            yours_label = yours
+        elif label in cv_lang_names:
+            status, yours_label = "unknown", "mentionné, niveau non précisé"
+        else:
+            status, yours_label = "ko", "non mentionné"
+        criteria.append({"label": f"Langue — {label}", "required": level,
+                         "yours": yours_label, "status": status})
+
+    offer_exp = extract_experience_years(offer_text)
+    if offer_exp is not None:
+        cv_exp = extract_experience_years(cv_text)
+        if offer_exp == 0:
+            criteria.append({"label": "Expérience", "required": "débutant accepté",
+                             "yours": "—", "status": "ok"})
+        elif cv_exp is None:
+            criteria.append({"label": "Expérience",
+                             "required": f"{offer_exp} an(s) minimum",
+                             "yours": "non précisée dans le CV",
+                             "status": "unknown"})
+        else:
+            criteria.append({"label": "Expérience",
+                             "required": f"{offer_exp} an(s) minimum",
+                             "yours": f"{cv_exp} an(s)",
+                             "status": "ok" if cv_exp >= offer_exp else "ko"})
+
+    offer_edu = extract_education(offer_text)
+    if offer_edu:
+        cv_edu = extract_education(cv_text)
+        if cv_edu is None:
+            criteria.append({"label": "Diplôme", "required": offer_edu[1],
+                             "yours": "non précisé dans le CV",
+                             "status": "unknown"})
+        else:
+            criteria.append({"label": "Diplôme", "required": offer_edu[1],
+                             "yours": cv_edu[1],
+                             "status": "ok" if cv_edu[0] >= offer_edu[0] else "ko"})
+    return criteria

@@ -55,8 +55,13 @@
       <div class="score-row">
         <div class="score">{{ result.score }}<small> %</small></div>
         <div class="score-detail">
-          <p><strong>Score de compatibilité</strong> — part des compétences
-             demandées que tu as déjà.</p>
+          <p><strong>Score de compatibilité</strong>
+             {% if result.criteria_score is not none %}
+             — compétences {{ result.skills_score }} % (70 %) +
+               critères {{ result.criteria_score }} % (30 %).
+             {% else %}
+             — part des compétences demandées que tu as déjà.
+             {% endif %}</p>
           <div class="bar"><div class="bar-fill" style="width: {{ result.score }}%"></div></div>
         </div>
       </div>
@@ -75,6 +80,21 @@
           {% else %}<p>Rien — postule ! 🎉</p>{% endif %}
         </div>
       </div>
+
+      {% if result.criteria %}
+      <h3>📌 Critères de l'offre</h3>
+      <table class="criteria">
+        <thead><tr><th>Critère</th><th>Demandé</th><th>Toi</th><th></th></tr></thead>
+        <tbody>
+        {% for c in result.criteria %}
+          <tr>
+            <td>{{ c.label }}</td><td>{{ c.required }}</td><td>{{ c.yours }}</td>
+            <td>{% if c.status == 'ok' %}✅{% elif c.status == 'ko' %}❌{% else %}❔{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
 
       {% if result.gap %}
       <h3>📚 Pour combler l'écart (gratuit)</h3>
