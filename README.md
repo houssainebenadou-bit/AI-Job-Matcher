@@ -168,3 +168,5 @@ ai-job-matcher-v1/
 ├── requirements-dev.txt        # pytest, ruff
 └── .github/workflows/ci.yml    # CI : pytest + ruff, Python 3.12
 ```
+
+<!-- Déploiement : analyse IA Gemini activée via GEMINI_API_KEY (variable Vercel). -->
