@@ -44,6 +44,10 @@ score, sans rien installer.
   Le niveau gratuit de Gemini a un quota limité : en cas de
   dépassement, un message l'indique et l'analyse par catalogue
   reste affichée.
+- **Suivi de candidatures** : chaque offre analysée peut être
+  enregistrée dans le navigateur (localStorage, rien côté serveur)
+  avec son score, sa date et un statut (À postuler, Postulé,
+  Entretien, Refusé, Accepté).
 - **Catalogue de compétences** (`data/skills.json`, source unique) :
   une centaine de compétences fréquentes dans les offres marocaines
   (informatique, data/cloud, gestion, commerce, administratif,
@@ -135,7 +139,7 @@ sur chaque push et pull request, en Python 3.12.
 1. ~~Extraction automatique des compétences depuis un CV (PDF).~~ ✅ V2
 2. ~~Extraction des compétences des descriptions d'offres.~~ ✅ V2
 3. ~~Démo publique en ligne.~~ ✅ https://ai-job-matcher-ma.vercel.app
-4. Suivi des candidatures par offre.
+4. ~~Suivi des candidatures par offre.~~ ✅ (navigateur)
 5. Côté entreprises : publier une offre et classer les candidats reçus.
 
 ## Structure
@@ -158,7 +162,8 @@ ai-job-matcher-v1/
 ├── tests/
 │   ├── test_matcher.py         # Moteur : matching, critères, catalogue
 │   ├── test_offer_fetch.py     # Lecture URL : extraction, SSRF, mocks
-│   └── test_web.py             # Flask : routes, PDF, rate limit
+│   ├── test_web.py             # Flask : routes, PDF, rate limit
+│   └── test_gemini.py          # Analyse IA (API simulée)
 ├── data/
 │   ├── skills.json             # Catalogue de compétences (source unique)
 │   ├── jobs.json               # 8 offres d'exemple
@@ -169,4 +174,3 @@ ai-job-matcher-v1/
 └── .github/workflows/ci.yml    # CI : pytest + ruff, Python 3.12
 ```
 
-<!-- Déploiement : analyse IA Gemini activée via GEMINI_API_KEY (variable Vercel). -->
