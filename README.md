@@ -1,46 +1,51 @@
 # AI Job Matcher + Skill Gap
 
-Application qui classe des offres d'emploi selon les compétences d'un
-candidat, et indique pour chaque offre les compétences manquantes et où
-les apprendre gratuitement.
+[![CI](https://github.com/houssainebenadou-bit/AI-Job-Matcher/actions/workflows/ci.yml/badge.svg)](https://github.com/houssainebenadou-bit/AI-Job-Matcher/actions/workflows/ci.yml)
+
+Application qui compare le CV d'un candidat à une offre d'emploi :
+score de compatibilité, compétences présentes et manquantes (avec une
+ressource gratuite pour chacune), niveaux de langues, expérience et
+diplôme. Sans clé API ni service externe ; le CV est traité en mémoire,
+rien n'est enregistré.
 
 ## ▶️ Démo en ligne
 
-**https://ai-job-matcher-ma.vercel.app** — version web Flask, toujours en ligne : dépose ton CV (PDF), colle une offre, obtiens ton score, sans rien installer.
+**https://ai-job-matcher-ma.vercel.app** — version web Flask,
+toujours en ligne : dépose ton CV (PDF), colle une offre, obtiens ton
+score, sans rien installer.
 
 ## Ce que fait la V2
 
-- **Analyser une offre réelle** : dépose ton CV (PDF) ou colle son texte,
-  colle le texte d'une offre (Indeed, LinkedIn, Rekrute…), et obtiens ton
-  **score de compatibilité**, les compétences que tu as déjà et celles qui
-  te manquent, avec une ressource gratuite pour chacune. Le CV est traité
-  en mémoire pendant la session : rien n'est enregistré ni envoyé à un
-  service externe.
+- **Analyser une offre réelle** : dépose ton CV (PDF, 15 pages max) ou
+  colle son texte, colle le texte d'une offre (Indeed, LinkedIn,
+  Rekrute…) ou son lien, et obtiens ton **score de compatibilité**.
 - **Coller le lien de l'offre** : le site essaie de lire la page
   automatiquement (données structurées JobPosting ou texte visible) ;
   si le site bloque la lecture, coller le texte reste possible.
-  Liens privés/locaux refusés (protection SSRF).
+  Protection SSRF : seuls les liens publics http/https (ports 80/443)
+  sont lus, l'IP est vérifiée avant connexion (anti DNS rebinding).
+- **Obligatoires vs souhaitées** : les compétences marquées
+  « souhaité / un plus / apprécié » dans l'offre sont affichées à part
+  et pèsent moitié moins que les obligatoires dans le score.
 - **Critères au-delà des compétences** : niveaux de langues (B1, B2,
-  courant…), années d'expérience et diplôme (Bac+3, Master…) détectés
-  dans l'offre et comparés au CV. Score global = compétences 70 % +
-  critères 30 % quand des critères sont détectés.
-- **Catalogue de compétences** (`matcher.py`) : une soixantaine de
-  compétences fréquentes dans les offres marocaines (informatique, gestion,
-  commerce, administratif, langues), détectées dans le texte libre avec
-  leurs variantes d'écriture (« MySQL » → SQL, « English » → Anglais),
-  sans clé API.
+  courant…), années d'expérience et diplôme minimum exigé (Bac+3,
+  Master…) détectés dans l'offre et comparés au CV.
+  Score global = compétences 70 % + critères 30 % quand des critères
+  sont détectés.
+- **Catalogue de compétences** (`data/skills.json`, source unique) :
+  une centaine de compétences fréquentes dans les offres marocaines
+  (informatique, data/cloud, gestion, commerce, administratif,
+  langues), détectées dans le texte libre avec leurs variantes
+  d'écriture (« MySQL » → SQL, « English » → Anglais).
 
 ## Ce que faisait la V1 (toujours incluse, onglet « Offres d'exemple »)
 
 - **Matching** : le score est la part des compétences requises que le
   candidat possède déjà (`matcher.py`, Python pur, sans clé API).
-  Une petite table de synonymes reconnaît par exemple « MySQL » comme
-  « SQL » et « English » comme « Anglais ».
-- **Skill Gap** : compétences manquantes de la meilleure offre, avec une
-  ressource gratuite pour chacune (documentation Python, SQLBolt, MDN…).
+- **Skill Gap** : compétences manquantes de la meilleure offre, avec
+  une ressource gratuite pour chacune.
 - **8 offres d'exemple** (`data/jobs.json`) et un **profil d'exemple
-  fictif** (`data/sample_profile.json`, aucune donnée personnelle),
-  à remplacer par ses propres compétences.
+  fictif** (`data/sample_profile.json`, aucune donnée personnelle).
 - **Export CSV** des résultats et filtre par score minimum.
 
 ## Lancer le projet
@@ -51,12 +56,13 @@ Version web (Flask + HTML/CSS/JavaScript, celle déployée sur Vercel) :
 pip install -r requirements.txt
 python3 app.py
 # puis ouvrir http://127.0.0.1:5000
+# mode debug local : FLASK_DEBUG=1 python3 app.py
 ```
 
 Version Streamlit :
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-streamlit.txt
 streamlit run streamlit_app.py
 ```
 
@@ -67,7 +73,7 @@ python3 app_lite.py
 # puis ouvrir http://127.0.0.1:8000
 ```
 
-Test du moteur seul (sans Streamlit) :
+Test du moteur seul :
 
 ```bash
 python3 matcher.py
@@ -76,10 +82,41 @@ python3 matcher.py
 # (il ne manque que Power BI).
 ```
 
+## Tests
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+pytest -q        # suite complète
+ruff check .     # lint
+```
+
+La CI GitHub Actions (`.github/workflows/ci.yml`) lance pytest et ruff
+sur chaque push et pull request, en Python 3.12.
+
+## Limites connues
+
+- **Analyse par catalogue, pas par IA** : seules les compétences de
+  `data/skills.json` sont détectées ; une compétence absente du
+  catalogue (ou formulée de façon inhabituelle) ne comptera pas.
+  Les scores sont indicatifs, à croiser avec la lecture de l'offre.
+- **Lecture par lien partielle** : les grandes plateformes
+  (LinkedIn, Indeed…) bloquent souvent la lecture automatique ;
+  dans ce cas, coller le texte de l'offre reste la méthode fiable.
+- **Niveaux de langues approximatifs** : « courant » ≈ C1,
+  « bon niveau » ≈ B2 ; un niveau non écrit dans le CV est affiché
+  « non précisé », pas deviné.
+- **Expérience et diplôme** : détectés seulement s'ils sont écrits
+  explicitement (« 2 ans d'expérience », « Bac+3 ») ; les dates
+  d'emploi du CV ne sont pas converties en années d'expérience.
+- **Rate limit en mémoire** : 20 analyses/minute/IP, réinitialisé à
+  chaque redémarrage de l'instance serverless.
+- **PDF scannés** : un CV en image (sans texte extractible) ne peut
+  pas être lu ; coller le texte à la place.
+
 ## Roadmap
 
 1. ~~Extraction automatique des compétences depuis un CV (PDF).~~ ✅ V2
-2. ~~Extraction des compétences des descriptions d'offres.~~ ✅ V2 (catalogue + synonymes)
+2. ~~Extraction des compétences des descriptions d'offres.~~ ✅ V2
 3. ~~Démo publique en ligne.~~ ✅ https://ai-job-matcher-ma.vercel.app
 4. Suivi des candidatures par offre.
 5. Côté entreprises : publier une offre et classer les candidats reçus.
@@ -88,11 +125,28 @@ python3 matcher.py
 
 ```
 ai-job-matcher-v1/
-├── app.py                  # Interface Streamlit
-├── app_lite.py             # Interface web légère, Python standard seul
-├── matcher.py              # Matching + skill gap (testable sans Streamlit)
-├── requirements.txt        # streamlit, pandas (version Streamlit seulement)
-└── data/
-    ├── jobs.json           # 8 offres d'exemple
-    └── sample_profile.json # Profil d'exemple fictif
+├── app.py                      # Version web Flask (déployée sur Vercel)
+├── streamlit_app.py            # Version Streamlit (V1 + V2)
+├── app_lite.py                 # Interface web légère, Python standard seul
+├── matcher.py                  # Moteur de matching et d'analyse (testable seul)
+├── offer_fetch.py              # Lecture d'offre par URL (protection SSRF)
+├── api/
+│   └── index.py                # Point d'entrée Vercel
+├── templates/
+│   └── index.html              # Page de la version Flask
+├── static/
+│   ├── style.css
+│   └── script.js
+├── tests/
+│   ├── test_matcher.py         # Moteur : matching, critères, catalogue
+│   ├── test_offer_fetch.py     # Lecture URL : extraction, SSRF, mocks
+│   └── test_web.py             # Flask : routes, PDF, rate limit
+├── data/
+│   ├── skills.json             # Catalogue de compétences (source unique)
+│   ├── jobs.json               # 8 offres d'exemple
+│   └── sample_profile.json     # Profil d'exemple fictif
+├── requirements.txt            # Flask + pypdf (Vercel)
+├── requirements-streamlit.txt  # streamlit, pandas, pypdf
+├── requirements-dev.txt        # pytest, ruff
+└── .github/workflows/ci.yml    # CI : pytest + ruff, Python 3.12
 ```

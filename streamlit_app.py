@@ -88,13 +88,22 @@ with tab_analyse:
                 st.metric("Score de compatibilité", f"{result['score']} %",
                           help="Part des compétences demandées que tu as déjà.")
                 st.progress(result["score"] / 100)
-                col_ok, col_ko = st.columns(2)
-                with col_ok:
-                    st.markdown("**✅ Tu as déjà :** "
-                                + (", ".join(result["matched"]) or "—"))
-                with col_ko:
-                    st.markdown("**❌ Il te manque :** "
-                                + (", ".join(result["missing"]) or "Rien — postule ! 🎉"))
+                col_mand, col_des = st.columns(2)
+                with col_mand:
+                    st.markdown("**🎯 Obligatoires**")
+                    st.markdown("✅ " + (", ".join(result["matched_mandatory"]) or "—"))
+                    st.markdown("❌ " + (", ".join(result["missing_mandatory"]) or "—"))
+                with col_des:
+                    st.markdown("**⭐ Souhaitées**")
+                    st.markdown("✅ " + (", ".join(result["matched_desired"]) or "—"))
+                    st.markdown("➕ " + (", ".join(result["missing_desired"]) or "—"))
+                if result["criteria"]:
+                    st.markdown("**📌 Critères de l'offre**")
+                    for critere in result["criteria"]:
+                        icone = {"ok": "✅", "ko": "❌"}.get(critere["status"], "❔")
+                        st.markdown(f"- {icone} {critere['label']} : "
+                                    f"demandé {critere['required']}, "
+                                    f"toi {critere['yours']}")
                 if result["gap"]:
                     st.markdown("**📚 Pour combler l'écart (gratuit) :**")
                     for item in result["gap"]:

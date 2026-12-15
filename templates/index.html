@@ -71,16 +71,16 @@
 
       <div class="grid">
         <div>
-          <h3>✅ Tu as déjà</h3>
-          {% if result.matched %}
-            {% for skill in result.matched %}<span class="chip chip-ok">{{ skill }}</span>{% endfor %}
-          {% else %}<p>—</p>{% endif %}
+          <h3>🎯 Compétences obligatoires</h3>
+          {% for skill in result.matched_mandatory %}<span class="chip chip-ok">✅ {{ skill }}</span>{% endfor %}
+          {% for skill in result.missing_mandatory %}<span class="chip chip-ko">❌ {{ skill }}</span>{% endfor %}
+          {% if not result.mandatory %}<p>—</p>{% endif %}
         </div>
         <div>
-          <h3>❌ Il te manque</h3>
-          {% if result.missing %}
-            {% for skill in result.missing %}<span class="chip chip-ko">{{ skill }}</span>{% endfor %}
-          {% else %}<p>Rien — postule ! 🎉</p>{% endif %}
+          <h3>⭐ Compétences souhaitées</h3>
+          {% for skill in result.matched_desired %}<span class="chip chip-ok">✅ {{ skill }}</span>{% endfor %}
+          {% for skill in result.missing_desired %}<span class="chip chip-neutral">➕ {{ skill }}</span>{% endfor %}
+          {% if not result.desired %}<p>—</p>{% endif %}
         </div>
       </div>
 
@@ -103,7 +103,7 @@
       <h3>📚 Pour combler l'écart (gratuit)</h3>
       <ul class="gap">
         {% for item in result.gap %}
-        <li><strong>{{ item.skill }}</strong>
+        <li><strong>{{ item.skill }}</strong>{% if item.desired %} (souhaitée){% endif %}
           {% if item.resource %}→ <a href="{{ item.resource[1] }}" target="_blank" rel="noopener">{{ item.resource[0] }}</a>{% endif %}
         </li>
         {% endfor %}

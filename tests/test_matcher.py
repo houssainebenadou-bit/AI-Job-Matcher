@@ -6,7 +6,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from matcher import analyse_offer, extract_skills, load_jobs, match_jobs
+from matcher import (analyse_offer, classify_offer_skills,
+                     extract_education, extract_experience_years,
+                     extract_language_levels, extract_skills,
+                     load_jobs, match_jobs, normalise)
 
 
 def test_v1_sample_ranking():
@@ -30,7 +33,9 @@ def test_analyse_offer_data():
     cv = "Python, SQL, Excel, français, anglais, Git, HTML CSS JavaScript"
     offer = "Assistant data : Python, SQL, Power BI, Excel. Anglais souhaité."
     result = analyse_offer(cv, offer)
-    assert result["score"] == 80
+    # Anglais est « souhaité » : il pèse moitié moins que les obligatoires
+    # (Python, SQL, Power BI, Excel), d'où 78 % et non 80 %.
+    assert result["score"] == 78
     assert result["missing"] == ["Power BI"]
     assert result["gap"][0]["resource"] is not None
 
@@ -71,6 +76,92 @@ def test_criteria_absent_keeps_skills_score():
     result = analyse_offer("Python, SQL", "Python, SQL, Power BI")
     assert result["criteria"] == []
     assert result["score"] == result["skills_score"] == 67
+
+
+def test_apostrophe_typographique():
+    assert extract_experience_years("3 ans d’expérience") == 3
+    assert extract_experience_years("3 ans d‘expérience") == 3
+    assert normalise("d’expérience") == "d'experience"
+
+
+def test_normalise_accents():
+    assert normalise("Hôpital, château, où, naïf, façade, Noël") == \
+        "hopital, chateau, ou, naif, facade, noel"
+    assert normalise("Français") == "francais"
+    assert normalise("C++ et CI/CD, Node.js") == "c++ et ci/cd, node.js"
+
+
+def test_maitrise_verbe_vs_diplome():
+    assert extract_education("Il maîtrise Excel et Word") is None
+    assert extract_education("Maîtrise en informatique") == (4, "Bac+4")
+    assert extract_education("Diplôme de maîtrise, Bac+4") == (4, "Bac+4")
+
+
+def test_diplome_minimum_offre():
+    offer = "Bac+2 minimum, idéalement Master"
+    assert extract_education(offer, for_offer=True) == (2, "Bac+2")
+    # Pour un CV, on garde le plus haut diplôme.
+    assert extract_education(offer)[0] == 5
+    assert extract_education("Master souhaité", for_offer=True) is None
+
+
+def test_faux_positifs_catalogue():
+    generic = ("Nous avons une api interne, une bonne organisation et un "
+               "accueil chaleureux. Poste commercial, ambiance sage.")
+    found = extract_skills(generic)
+    for key in ("api rest", "organisation", "relation client", "vente", "sage"):
+        assert key not in found, key
+    real = ("API REST, sens de l'organisation, accueil client, "
+            "développement commercial, Sage 100, communication écrite")
+    found = extract_skills(real)
+    for key in ("api rest", "organisation", "relation client", "vente",
+                "sage", "communication"):
+        assert key in found, key
+
+
+def test_niveau_langue_adjacent():
+    # « avancé » qualifie Excel, pas l'anglais.
+    assert extract_language_levels("Excel avancé, anglais") == {}
+    assert extract_language_levels("anglais avancé") == {"Anglais": "C1"}
+    assert extract_language_levels("français courant, anglais B1") == \
+        {"Français": "C1", "Anglais": "B1"}
+    assert extract_language_levels("bon niveau d'anglais") == {"Anglais": "B2"}
+    assert extract_language_levels("niveau B2 en anglais") == {"Anglais": "B2"}
+
+
+def test_nouvelles_competences_data_cloud():
+    text = ("Docker, Kubernetes, AWS, Azure, GCP, Airflow, dbt, Spark, ETL, "
+            "VBA, Bash, NumPy, scikit-learn, Power Query, MongoDB, "
+            "PostgreSQL, CI/CD")
+    found = extract_skills(text)
+    for key in ("docker", "kubernetes", "aws", "azure", "gcp", "airflow",
+                "dbt", "spark", "etl", "vba", "bash", "numpy",
+                "scikit-learn", "power query", "mongodb", "postgresql",
+                "ci/cd"):
+        assert key in found, key
+    # PostgreSQL est distinct de SQL générique.
+    assert "sql" not in extract_skills("PostgreSQL uniquement")
+
+
+def test_obligatoire_vs_souhaite():
+    mandatory, desired = classify_offer_skills(
+        "Python et SQL obligatoires. Docker souhaité, "
+        "Kubernetes serait un plus.")
+    assert mandatory == ["python", "sql"]
+    assert desired == ["docker", "kubernetes"]
+    result = analyse_offer(
+        "Python, SQL",
+        "Python et SQL obligatoires. Docker souhaité, "
+        "Kubernetes serait un plus.")
+    # Obligatoires : 2x2 points obtenus ; souhaitées : 0/2 -> 4/6 = 67 %.
+    assert result["skills_score"] == 67
+    assert result["missing_desired"] == ["Docker", "Kubernetes"]
+    assert result["missing_mandatory"] == []
+    # Une compétence citée des deux côtés reste obligatoire.
+    mandatory, desired = classify_offer_skills(
+        "Docker souhaité. Docker exigé pour le poste.")
+    assert mandatory == ["docker"] and desired == []
+
 
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):

@@ -1,0 +1,851 @@
+{
+  "_comment": "Source unique du catalogue de compétences : libellé, variantes détectées dans les textes libres, alias exacts pour canonical() et ressource gratuite. Chargé par matcher.py au démarrage.",
+  "skills": {
+    "python": {
+      "label": "Python",
+      "variants": [
+        "python"
+      ],
+      "aliases": [
+        "py"
+      ],
+      "resource": [
+        "Python — tutoriel officiel",
+        "https://docs.python.org/3/tutorial/"
+      ]
+    },
+    "sql": {
+      "label": "SQL",
+      "variants": [
+        "mariadb",
+        "mysql",
+        "sql",
+        "sql server",
+        "sqlite"
+      ],
+      "resource": [
+        "SQL — SQLBolt (gratuit, interactif)",
+        "https://sqlbolt.com/"
+      ]
+    },
+    "javascript": {
+      "label": "JavaScript",
+      "variants": [
+        "javascript",
+        "js"
+      ],
+      "resource": [
+        "JavaScript — MDN Web Docs",
+        "https://developer.mozilla.org/fr/docs/Web/JavaScript"
+      ]
+    },
+    "html/css": {
+      "label": "HTML/CSS",
+      "variants": [
+        "css",
+        "html",
+        "html/css"
+      ],
+      "resource": [
+        "HTML / CSS — MDN Web Docs",
+        "https://developer.mozilla.org/fr/docs/Web/HTML"
+      ]
+    },
+    "php": {
+      "label": "PHP",
+      "variants": [
+        "laravel",
+        "php",
+        "symfony",
+        "wordpress"
+      ]
+    },
+    "java": {
+      "label": "Java",
+      "variants": [
+        "java"
+      ]
+    },
+    "c": {
+      "label": "C",
+      "variants": [
+        "langage c",
+        "programmation en c"
+      ]
+    },
+    "c++": {
+      "label": "C++",
+      "variants": [
+        "c++"
+      ]
+    },
+    "react": {
+      "label": "React",
+      "variants": [
+        "react",
+        "reactjs"
+      ]
+    },
+    "node.js": {
+      "label": "Node.js",
+      "variants": [
+        "node.js",
+        "nodejs"
+      ]
+    },
+    "flask": {
+      "label": "Flask",
+      "variants": [
+        "flask"
+      ]
+    },
+    "django": {
+      "label": "Django",
+      "variants": [
+        "django"
+      ]
+    },
+    "streamlit": {
+      "label": "Streamlit",
+      "variants": [
+        "streamlit"
+      ],
+      "resource": [
+        "Streamlit — documentation officielle",
+        "https://docs.streamlit.io/"
+      ]
+    },
+    "git": {
+      "label": "Git",
+      "variants": [
+        "git",
+        "gitlab"
+      ],
+      "aliases": [
+        "git"
+      ],
+      "resource": [
+        "Git — documentation officielle",
+        "https://git-scm.com/doc"
+      ]
+    },
+    "api rest": {
+      "label": "API REST",
+      "variants": [
+        "api rest",
+        "api restful",
+        "apis rest",
+        "conception d'api",
+        "developpement d'api",
+        "integration d'api",
+        "rest api"
+      ],
+      "aliases": [
+        "api",
+        "rest"
+      ],
+      "resource": [
+        "API REST — MDN Web Docs",
+        "https://developer.mozilla.org/fr/docs/Web/HTTP"
+      ]
+    },
+    "tests": {
+      "label": "Tests",
+      "variants": [
+        "pytest",
+        "tests automatises",
+        "tests d'integration",
+        "tests unitaires"
+      ],
+      "aliases": [
+        "tests",
+        "testing"
+      ],
+      "resource": [
+        "Tests Python — pytest, guide officiel",
+        "https://docs.pytest.org/"
+      ]
+    },
+    "linux": {
+      "label": "Linux",
+      "variants": [
+        "debian",
+        "linux",
+        "ubuntu"
+      ]
+    },
+    "windows": {
+      "label": "Windows",
+      "variants": [
+        "windows"
+      ]
+    },
+    "reseaux": {
+      "label": "Réseaux",
+      "variants": [
+        "cisco",
+        "reseau informatique",
+        "reseaux",
+        "tcp/ip"
+      ]
+    },
+    "support technique": {
+      "label": "Support technique",
+      "variants": [
+        "assistance technique",
+        "helpdesk",
+        "hotline",
+        "support technique"
+      ]
+    },
+    "maintenance informatique": {
+      "label": "Maintenance informatique",
+      "variants": [
+        "maintenance informatique",
+        "maintenance materiel"
+      ]
+    },
+    "securite informatique": {
+      "label": "Sécurité informatique",
+      "variants": [
+        "cybersecurite",
+        "securite informatique"
+      ]
+    },
+    "power bi": {
+      "label": "Power BI",
+      "variants": [
+        "power bi",
+        "powerbi"
+      ],
+      "resource": [
+        "Power BI — Microsoft Learn",
+        "https://learn.microsoft.com/power-bi/"
+      ]
+    },
+    "tableau": {
+      "label": "Tableau",
+      "variants": [
+        "tableau desktop",
+        "tableau software"
+      ]
+    },
+    "pandas": {
+      "label": "Pandas",
+      "variants": [
+        "pandas"
+      ]
+    },
+    "machine learning": {
+      "label": "Machine Learning",
+      "variants": [
+        "apprentissage automatique",
+        "machine learning"
+      ]
+    },
+    "analyse de donnees": {
+      "label": "Analyse de données",
+      "variants": [
+        "analyse de donnees",
+        "analyse des donnees",
+        "data analysis"
+      ]
+    },
+    "excel": {
+      "label": "Excel",
+      "variants": [
+        "excel",
+        "tableaux croises dynamiques",
+        "tableur",
+        "tcd"
+      ],
+      "aliases": [
+        "excel avance",
+        "excel avance (tableaux croises dynamiques, graphiques)"
+      ],
+      "resource": [
+        "Excel — Microsoft Support",
+        "https://support.microsoft.com/excel"
+      ]
+    },
+    "word": {
+      "label": "Word",
+      "variants": [
+        "microsoft word",
+        "word"
+      ]
+    },
+    "powerpoint": {
+      "label": "PowerPoint",
+      "variants": [
+        "powerpoint"
+      ]
+    },
+    "outlook": {
+      "label": "Outlook",
+      "variants": [
+        "outlook"
+      ]
+    },
+    "google sheets": {
+      "label": "Google Sheets",
+      "variants": [
+        "google sheets"
+      ]
+    },
+    "comptabilite": {
+      "label": "Comptabilité",
+      "variants": [
+        "comptabilite",
+        "comptable",
+        "ecritures comptables"
+      ]
+    },
+    "paie": {
+      "label": "Paie",
+      "variants": [
+        "bulletins de paie",
+        "gestion de la paie",
+        "paie"
+      ]
+    },
+    "cnss": {
+      "label": "CNSS",
+      "variants": [
+        "cnss",
+        "damancom",
+        "declarations sociales"
+      ]
+    },
+    "sage": {
+      "label": "Sage",
+      "variants": [
+        "logiciel sage",
+        "sage 100",
+        "sage business cloud",
+        "sage comptabilite",
+        "sage gestion commerciale",
+        "sage paie",
+        "sage x3"
+      ],
+      "aliases": [
+        "sage"
+      ]
+    },
+    "facturation": {
+      "label": "Facturation",
+      "variants": [
+        "facturation",
+        "factures"
+      ]
+    },
+    "gestion de stock": {
+      "label": "Gestion de stock",
+      "variants": [
+        "gestion de stock",
+        "gestion des stocks",
+        "inventaire"
+      ],
+      "aliases": [
+        "gestion des stocks"
+      ]
+    },
+    "logistique": {
+      "label": "Logistique",
+      "variants": [
+        "approvisionnement",
+        "logistique",
+        "supply chain"
+      ]
+    },
+    "achats": {
+      "label": "Achats",
+      "variants": [
+        "achats",
+        "gestion des achats"
+      ]
+    },
+    "ressources humaines": {
+      "label": "Ressources humaines",
+      "variants": [
+        "gestion du personnel",
+        "ressources humaines",
+        "rh"
+      ]
+    },
+    "recrutement": {
+      "label": "Recrutement",
+      "variants": [
+        "recrutement",
+        "sourcing"
+      ]
+    },
+    "gestion de projet": {
+      "label": "Gestion de projet",
+      "variants": [
+        "gestion de projet",
+        "management de projet",
+        "pilotage de projet"
+      ]
+    },
+    "saisie de donnees": {
+      "label": "Saisie de données",
+      "variants": [
+        "data entry",
+        "saisie de documents",
+        "saisie de donnees",
+        "saisie informatique"
+      ]
+    },
+    "archivage": {
+      "label": "Archivage",
+      "variants": [
+        "archivage",
+        "archivage numerique",
+        "gestion des archives"
+      ]
+    },
+    "crm": {
+      "label": "CRM",
+      "variants": [
+        "crm",
+        "hubspot",
+        "salesforce"
+      ],
+      "resource": [
+        "CRM — HubSpot Academy (gratuit)",
+        "https://academy.hubspot.com/"
+      ]
+    },
+    "erp": {
+      "label": "ERP",
+      "variants": [
+        "erp",
+        "odoo",
+        "sap"
+      ]
+    },
+    "vente": {
+      "label": "Vente",
+      "variants": [
+        "developpement commercial",
+        "force de vente",
+        "suivi des ventes",
+        "techniques de vente",
+        "vente",
+        "vente directe",
+        "vente en magasin",
+        "ventes"
+      ],
+      "aliases": [
+        "commercial",
+        "commerciale"
+      ]
+    },
+    "prospection": {
+      "label": "Prospection",
+      "variants": [
+        "prospection",
+        "prospection telephonique"
+      ]
+    },
+    "negociation": {
+      "label": "Négociation",
+      "variants": [
+        "negociation"
+      ]
+    },
+    "relation client": {
+      "label": "Relation client",
+      "variants": [
+        "accueil client",
+        "accueil du public",
+        "accueil et conseil",
+        "accueil telephonique",
+        "relation client",
+        "relation clientele",
+        "satisfaction client",
+        "service client"
+      ],
+      "aliases": [
+        "accueil"
+      ]
+    },
+    "telemarketing": {
+      "label": "Télémarketing",
+      "variants": [
+        "call center",
+        "centre d'appels",
+        "teleconseiller",
+        "telemarketing",
+        "televente"
+      ]
+    },
+    "marketing digital": {
+      "label": "Marketing digital",
+      "variants": [
+        "marketing digital",
+        "marketing numerique",
+        "webmarketing"
+      ]
+    },
+    "reseaux sociaux": {
+      "label": "Réseaux sociaux",
+      "variants": [
+        "community management",
+        "reseaux sociaux",
+        "social media"
+      ]
+    },
+    "seo": {
+      "label": "SEO",
+      "variants": [
+        "referencement",
+        "seo"
+      ]
+    },
+    "publicite en ligne": {
+      "label": "Publicité en ligne",
+      "variants": [
+        "facebook ads",
+        "google ads",
+        "meta ads",
+        "publicite en ligne"
+      ]
+    },
+    "canva": {
+      "label": "Canva",
+      "variants": [
+        "canva"
+      ]
+    },
+    "photoshop": {
+      "label": "Photoshop",
+      "variants": [
+        "photoshop"
+      ]
+    },
+    "illustrator": {
+      "label": "Illustrator",
+      "variants": [
+        "illustrator"
+      ]
+    },
+    "autocad": {
+      "label": "AutoCAD",
+      "variants": [
+        "autocad"
+      ]
+    },
+    "communication": {
+      "label": "Communication",
+      "variants": [
+        "aisance relationnelle",
+        "bonne communication",
+        "communication ecrite",
+        "communication interpersonnelle",
+        "communication orale",
+        "competences en communication",
+        "excellente communication",
+        "sens du contact"
+      ],
+      "aliases": [
+        "communication"
+      ]
+    },
+    "travail en equipe": {
+      "label": "Travail en equipe",
+      "variants": [
+        "esprit d'equipe",
+        "travail en equipe"
+      ]
+    },
+    "organisation": {
+      "label": "Organisation",
+      "variants": [
+        "capacite d'organisation",
+        "esprit d'organisation",
+        "gestion des priorites",
+        "organisation du travail",
+        "sens de l'organisation"
+      ],
+      "aliases": [
+        "organisation",
+        "rigueur"
+      ]
+    },
+    "francais": {
+      "label": "Français",
+      "variants": [
+        "francais",
+        "french"
+      ]
+    },
+    "anglais": {
+      "label": "Anglais",
+      "variants": [
+        "anglais",
+        "english"
+      ],
+      "resource": [
+        "Anglais — British Council, LearnEnglish",
+        "https://learnenglish.britishcouncil.org/"
+      ]
+    },
+    "arabe": {
+      "label": "Arabe",
+      "variants": [
+        "arabe",
+        "arabic"
+      ]
+    },
+    "darija": {
+      "label": "Darija",
+      "variants": [
+        "darija"
+      ]
+    },
+    "espagnol": {
+      "label": "Espagnol",
+      "variants": [
+        "espagnol",
+        "spanish"
+      ]
+    },
+    "allemand": {
+      "label": "Allemand",
+      "variants": [
+        "allemand",
+        "german"
+      ]
+    },
+    "permis b": {
+      "label": "Permis B",
+      "variants": [
+        "permis b",
+        "permis de conduire"
+      ]
+    },
+    "hygiene": {
+      "label": "Hygiène",
+      "variants": [
+        "haccp",
+        "hygiene"
+      ]
+    },
+    "cuisine": {
+      "label": "Cuisine",
+      "variants": [
+        "cuisine",
+        "cuisinier"
+      ]
+    },
+    "docker": {
+      "label": "Docker",
+      "variants": [
+        "conteneurisation",
+        "docker",
+        "docker compose"
+      ],
+      "resource": [
+        "Docker — documentation officielle",
+        "https://docs.docker.com/get-started/"
+      ]
+    },
+    "kubernetes": {
+      "label": "Kubernetes",
+      "variants": [
+        "k8s",
+        "kubernetes"
+      ],
+      "resource": [
+        "Kubernetes — tutoriel officiel",
+        "https://kubernetes.io/docs/tutorials/"
+      ]
+    },
+    "aws": {
+      "label": "AWS",
+      "variants": [
+        "amazon web services",
+        "aws"
+      ],
+      "resource": [
+        "AWS — Skill Builder (gratuit)",
+        "https://skillbuilder.aws/"
+      ]
+    },
+    "azure": {
+      "label": "Azure",
+      "variants": [
+        "azure",
+        "microsoft azure"
+      ],
+      "resource": [
+        "Azure — Microsoft Learn",
+        "https://learn.microsoft.com/azure/"
+      ]
+    },
+    "gcp": {
+      "label": "GCP",
+      "variants": [
+        "gcp",
+        "google cloud",
+        "google cloud platform"
+      ],
+      "resource": [
+        "Google Cloud — Skills Boost",
+        "https://www.cloudskillsboost.google/"
+      ]
+    },
+    "airflow": {
+      "label": "Airflow",
+      "variants": [
+        "airflow",
+        "apache airflow"
+      ],
+      "resource": [
+        "Airflow — documentation officielle",
+        "https://airflow.apache.org/docs/"
+      ]
+    },
+    "dbt": {
+      "label": "dbt",
+      "variants": [
+        "data build tool",
+        "dbt"
+      ],
+      "resource": [
+        "dbt — cours gratuits dbt Learn",
+        "https://learn.getdbt.com/"
+      ]
+    },
+    "spark": {
+      "label": "Spark",
+      "variants": [
+        "apache spark",
+        "pyspark",
+        "spark"
+      ],
+      "resource": [
+        "Spark — documentation officielle",
+        "https://spark.apache.org/docs/latest/"
+      ]
+    },
+    "etl": {
+      "label": "ETL",
+      "variants": [
+        "etl",
+        "integration de donnees",
+        "pipeline de donnees",
+        "pipelines de donnees"
+      ],
+      "resource": [
+        "ETL — Microsoft Learn",
+        "https://learn.microsoft.com/azure/data-factory/"
+      ]
+    },
+    "vba": {
+      "label": "VBA",
+      "variants": [
+        "macros excel",
+        "vba",
+        "visual basic for applications"
+      ],
+      "resource": [
+        "VBA — Microsoft Learn",
+        "https://learn.microsoft.com/office/vba/"
+      ]
+    },
+    "bash": {
+      "label": "Bash",
+      "variants": [
+        "bash",
+        "script shell",
+        "scripts shell",
+        "shell scripting"
+      ],
+      "resource": [
+        "Bash — manuel officiel GNU",
+        "https://www.gnu.org/software/bash/manual/"
+      ]
+    },
+    "numpy": {
+      "label": "NumPy",
+      "variants": [
+        "numpy"
+      ],
+      "resource": [
+        "NumPy — tutoriel officiel",
+        "https://numpy.org/doc/stable/user/absolute_beginners.html"
+      ]
+    },
+    "scikit-learn": {
+      "label": "scikit-learn",
+      "variants": [
+        "scikit-learn",
+        "sklearn"
+      ],
+      "resource": [
+        "scikit-learn — tutoriels officiels",
+        "https://scikit-learn.org/stable/tutorial/"
+      ]
+    },
+    "power query": {
+      "label": "Power Query",
+      "variants": [
+        "power query"
+      ],
+      "resource": [
+        "Power Query — Microsoft Learn",
+        "https://learn.microsoft.com/power-query/"
+      ]
+    },
+    "mongodb": {
+      "label": "MongoDB",
+      "variants": [
+        "mongo db",
+        "mongodb"
+      ],
+      "resource": [
+        "MongoDB — MongoDB University (gratuit)",
+        "https://learn.mongodb.com/"
+      ]
+    },
+    "postgresql": {
+      "label": "PostgreSQL",
+      "variants": [
+        "postgres",
+        "postgresql"
+      ],
+      "resource": [
+        "PostgreSQL — tutoriel officiel",
+        "https://www.postgresql.org/docs/current/tutorial.html"
+      ]
+    },
+    "ci/cd": {
+      "label": "CI/CD",
+      "variants": [
+        "ci/cd",
+        "deploiement continu",
+        "github actions",
+        "gitlab ci",
+        "integration continue",
+        "jenkins"
+      ],
+      "resource": [
+        "CI/CD — GitHub Actions, documentation",
+        "https://docs.github.com/actions"
+      ]
+    },
+    "github": {
+      "label": "GitHub",
+      "variants": [
+        "github"
+      ],
+      "resource": [
+        "GitHub — documentation officielle",
+        "https://docs.github.com/"
+      ]
+    }
+  }
+}

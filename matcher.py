@@ -1,69 +1,108 @@
-"""AI Job Matcher — matching + skill-gap logic (pure Python, no API key).
+"""AI Job Matcher — moteur de matching et d'analyse d'écart (Python pur).
 
-V1 is deliberately simple and explainable: it normalises skills,
-expands a small synonym map, then scores each job on the share of its
-required skills the candidate already has. No external AI service or
-API key is needed.
+Sans clé API ni service externe : le catalogue de compétences
+(data/skills.json, source unique) est détecté dans les textes libres
+(CV, offre) après normalisation, puis comparé.
+
+- V1 : match_jobs() classe des offres d'exemple selon les compétences
+  d'un profil.
+- V2 : analyse_offer() compare un CV à une offre réelle collée par
+  l'utilisateur : compétences obligatoires/souhaitées, niveaux de
+  langues, expérience et diplôme. Score global = compétences 70 % +
+  critères 30 % quand des critères sont détectés dans l'offre.
 """
 
 import json
 import re
+import unicodedata
 from pathlib import Path
 
-SYNONYMS = {
-    "python": {"python", "py"},
-    "sql": {"sql", "mysql", "postgresql", "postgres"},
-    "streamlit": {"streamlit"},
-    "git": {"git", "github", "gitlab"},
-    "github": {"github", "git"},
-    "excel": {"excel", "tableur", "excel avance", "excel avance (tableaux croises dynamiques, graphiques)"},
-    "francais": {"français", "francais", "french"},
-    "anglais": {"anglais", "english"},
-    "communication": {"communication", "relation client", "accueil", "accueil et conseil", "service client", "relation clientele"},
-    "api rest": {"api rest", "api", "rest"},
-    "html/css": {"html/css", "html", "css"},
-    "javascript": {"javascript", "js"},
-    "power bi": {"power bi", "powerbi"},
-    "crm": {"crm", "salesforce", "hubspot"},
-    "tests": {"tests", "testing", "pytest"},
-}
+BASE = Path(__file__).parent
 
+
+def _load_catalogue():
+    """Charger data/skills.json : libellés, variantes, alias, ressources."""
+    data = json.loads((BASE / "data" / "skills.json").read_text(encoding="utf-8"))
+    return data["skills"]
+
+
+# Source unique de vérité (anciennement SYNONYMS + SKILL_CATALOG +
+# SKILL_LABELS + LEARNING_RESOURCES dupliqués dans ce fichier).
+SKILLS = _load_catalogue()
+SKILL_CATALOG = {key: set(entry["variants"]) for key, entry in SKILLS.items()}
+SKILL_LABELS = {key: entry["label"] for key, entry in SKILLS.items()}
 LEARNING_RESOURCES = {
-    "python": ("Python — tutoriel officiel", "https://docs.python.org/3/tutorial/"),
-    "sql": ("SQL — SQLBolt (gratuit, interactif)", "https://sqlbolt.com/"),
-    "api rest": ("API REST — MDN Web Docs", "https://developer.mozilla.org/fr/docs/Web/HTTP"),
-    "tests": ("Tests Python — pytest, guide officiel", "https://docs.pytest.org/"),
-    "power bi": ("Power BI — Microsoft Learn", "https://learn.microsoft.com/power-bi/"),
-    "javascript": ("JavaScript — MDN Web Docs", "https://developer.mozilla.org/fr/docs/Web/JavaScript"),
-    "html/css": ("HTML / CSS — MDN Web Docs", "https://developer.mozilla.org/fr/docs/Web/HTML"),
-    "crm": ("CRM — HubSpot Academy (gratuit)", "https://academy.hubspot.com/"),
-    "streamlit": ("Streamlit — documentation officielle", "https://docs.streamlit.io/"),
-    "git": ("Git — documentation officielle", "https://git-scm.com/doc"),
-    "excel": ("Excel — Microsoft Support", "https://support.microsoft.com/excel"),
-    "anglais": ("Anglais — British Council, LearnEnglish", "https://learnenglish.britishcouncil.org/"),
+    key: tuple(entry["resource"])
+    for key, entry in SKILLS.items() if entry.get("resource")
 }
 
 
-def normalise(skill: str) -> str:
-    """Lower-case, strip accents, collapse spaces — 'Français' -> 'francais'."""
-    skill = skill.strip().lower()
-    replacements = {"é": "e", "è": "e", "ê": "e", "à": "a", "ç": "c", "î": "i"}
-    for old, new in replacements.items():
-        skill = skill.replace(old, new)
-    return re.sub(r"\s+", " ", skill)
+def normalise(text: str) -> str:
+    """Minuscules, sans accents, apostrophes unifiées, espaces réduits.
+
+    'Français' -> 'francais', "d’expérience" -> "d'experience",
+    'hôpital' -> 'hopital'. Les caractères utiles aux compétences
+    (+, #, /, .) sont conservés : 'c++', 'ci/cd', 'node.js'.
+    """
+    text = (text or "").strip().lower()
+    for apostrophe in ("’", "‘", "`", "´", "ʼ"):
+        text = text.replace(apostrophe, "'")
+    text = text.replace("œ", "oe").replace("æ", "ae")
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", text)
 
 
 def canonical(skill: str) -> str:
-    """Map a skill to its canonical key via the synonym map."""
+    """Ramener une compétence saisie à sa clé canonique du catalogue.
+
+    Correspondance exacte (après normalisation) avec la clé, une
+    variante ou un alias — les alias servent ici uniquement, jamais
+    pour l'extraction dans un texte libre (évite les faux positifs
+    comme « api » ou « organisation » seuls dans une phrase).
+    """
     norm = normalise(skill)
-    for key, variants in SYNONYMS.items():
-        if norm == key or norm in {normalise(v) for v in variants}:
+    for key, entry in SKILLS.items():
+        names = {key, *entry["variants"], *entry.get("aliases", [])}
+        if norm in {normalise(name) for name in names}:
             return key
     return norm
 
 
+def skill_label(key: str) -> str:
+    """Libellé lisible d'une clé du catalogue."""
+    return SKILL_LABELS.get(key, key[:1].upper() + key[1:])
+
+
+def _skill_pattern(variant: str) -> str:
+    return (r"(?<![a-z0-9+#])" + re.escape(normalise(variant))
+            + r"(?![a-z0-9+#])")
+
+
+def extract_skills(text: str):
+    """Détecter les compétences du catalogue présentes dans un texte libre.
+
+    Retourne une liste de clés canoniques, dans l'ordre du catalogue.
+    La recherche se fait sur le texte normalisé avec frontières de
+    mots, pour éviter par exemple de détecter « java » dans
+    « javascript ».
+    """
+    if not text:
+        return []
+    norm_text = " " + normalise(text) + " "
+    found = []
+    for key, variants in SKILL_CATALOG.items():
+        if any(re.search(_skill_pattern(v), norm_text) for v in variants):
+            found.append(key)
+    return found
+
+
 def match_jobs(profile_skills, jobs):
-    """Return jobs ranked by match %, each with matched / missing skills."""
+    """Classer des offres selon les compétences du profil (V1).
+
+    Retourne les offres triées par score décroissant, chacune avec
+    ses compétences matched / missing.
+    """
     have = {canonical(s) for s in profile_skills}
     ranked = []
     for job in jobs:
@@ -71,221 +110,156 @@ def match_jobs(profile_skills, jobs):
         matched = [s for s in job["required_skills"] if canonical(s) in have]
         missing = [s for s in job["required_skills"] if canonical(s) not in have]
         score = round(100 * len(matched) / len(required)) if required else 0
-        ranked.append({**job, "score": score, "matched": matched, "missing": missing})
+        ranked.append({**job, "score": score, "matched": matched,
+                       "missing": missing})
     return sorted(ranked, key=lambda j: (-j["score"], j["title"]))
 
 
 def skill_gap(top_job):
-    """For one job, return (missing skills, learning resources for each)."""
+    """Compétences manquantes d'une offre et ressource gratuite pour chacune."""
     gap = []
     for skill in top_job["missing"]:
-        key = canonical(skill)
-        resource = LEARNING_RESOURCES.get(key)
-        gap.append({"skill": skill, "resource": resource})
+        gap.append({"skill": skill,
+                    "resource": LEARNING_RESOURCES.get(canonical(skill))})
     return gap
 
 
 def load_jobs(path=None):
-    path = Path(path or Path(__file__).parent / "data" / "jobs.json")
+    """Charger les offres d'exemple (data/jobs.json par défaut)."""
+    path = Path(path or BASE / "data" / "jobs.json")
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-if __name__ == "__main__":
-    profile = json.loads(
-        (Path(__file__).parent / "data" / "sample_profile.json").read_text(encoding="utf-8")
-    )
-    for job in match_jobs(profile["skills"], load_jobs())[:3]:
-        print(f"{job['score']}% — {job['title']} ({job['company']}, {job['location']})")
-        print(f"  ✓ {', '.join(job['matched']) or '—'}")
-        print(f"  ✗ manquant: {', '.join(job['missing']) or 'aucun'}")
-
-
 # ---------------------------------------------------------------------------
-# V2 — analyse d'une offre réelle collée par l'utilisateur.
-#
-# Un catalogue de compétences fréquentes dans les offres marocaines
-# (informatique, gestion, commerce, administratif, langues...). Chaque
-# compétence a ses variantes d'écriture ; extract_skills() cherche ces
-# variantes dans un texte libre (CV ou description d'offre) avec des
-# frontières de mots, après normalisation des accents.
+# Obligatoire vs souhaité dans le texte d'une offre.
 # ---------------------------------------------------------------------------
 
-SKILL_CATALOG = {
-    # Informatique / data
-    "python": {"python"},
-    "sql": {"sql", "mysql", "postgresql", "postgres", "sql server"},
-    "javascript": {"javascript", "js"},
-    "html/css": {"html", "css", "html/css"},
-    "php": {"php", "laravel", "symfony", "wordpress"},
-    "java": {"java"},
-    "c": {"langage c", "programmation en c"},
-    "c++": {"c++"},
-    "react": {"react", "reactjs"},
-    "node.js": {"node.js", "nodejs", "node"},
-    "flask": {"flask"},
-    "django": {"django"},
-    "streamlit": {"streamlit"},
-    "git": {"git", "github", "gitlab"},
-    "api rest": {"api rest", "rest api", "api"},
-    "tests": {"tests unitaires", "pytest", "tests automatises"},
-    "linux": {"linux", "ubuntu", "debian"},
-    "windows": {"windows"},
-    "reseaux": {"reseaux", "reseau informatique", "tcp/ip", "cisco"},
-    "support technique": {"support technique", "assistance technique", "helpdesk", "hotline"},
-    "maintenance informatique": {"maintenance informatique", "maintenance materiel"},
-    "securite informatique": {"securite informatique", "cybersecurite"},
-    "power bi": {"power bi", "powerbi"},
-    "tableau": {"tableau software", "tableau desktop"},
-    "pandas": {"pandas"},
-    "machine learning": {"machine learning", "apprentissage automatique", "ml"},
-    "analyse de donnees": {"analyse de donnees", "data analysis", "analyse des donnees"},
-    # Bureautique / gestion
-    "excel": {"excel", "tableur", "tableaux croises dynamiques", "tcd"},
-    "word": {"word", "microsoft word"},
-    "powerpoint": {"powerpoint"},
-    "outlook": {"outlook"},
-    "google sheets": {"google sheets"},
-    "comptabilite": {"comptabilite", "comptable", "ecritures comptables"},
-    "paie": {"paie", "bulletins de paie", "gestion de la paie"},
-    "cnss": {"cnss", "declarations sociales", "damancom"},
-    "sage": {"sage", "sage 100", "sage paie"},
-    "facturation": {"facturation", "factures"},
-    "gestion de stock": {"gestion de stock", "gestion des stocks", "inventaire"},
-    "logistique": {"logistique", "supply chain", "approvisionnement"},
-    "achats": {"achats", "gestion des achats"},
-    "ressources humaines": {"ressources humaines", "rh", "gestion du personnel"},
-    "recrutement": {"recrutement", "sourcing"},
-    "gestion de projet": {"gestion de projet", "management de projet", "pilotage de projet"},
-    "saisie de donnees": {"saisie de donnees", "saisie", "data entry"},
-    "archivage": {"archivage", "classement"},
-    "crm": {"crm", "salesforce", "hubspot"},
-    "erp": {"erp", "sap", "odoo"},
-    # Commerce / relation client
-    "vente": {"vente", "ventes", "commercial", "techniques de vente"},
-    "prospection": {"prospection", "prospection telephonique"},
-    "negociation": {"negociation"},
-    "relation client": {"relation client", "service client", "accueil", "accueil et conseil", "relation clientele"},
-    "telemarketing": {"telemarketing", "televente", "teleconseiller", "centre d'appels", "call center"},
-    "marketing digital": {"marketing digital", "marketing numerique", "webmarketing"},
-    "reseaux sociaux": {"reseaux sociaux", "community management", "social media"},
-    "seo": {"seo", "referencement"},
-    "publicite en ligne": {"google ads", "facebook ads", "meta ads", "publicite en ligne"},
-    "canva": {"canva"},
-    "photoshop": {"photoshop"},
-    "illustrator": {"illustrator"},
-    "autocad": {"autocad"},
-    "communication": {"communication", "aisance relationnelle", "sens du contact"},
-    "travail en equipe": {"travail en equipe", "esprit d'equipe"},
-    "organisation": {"organisation", "rigueur", "sens de l'organisation"},
-    # Langues / divers
-    "francais": {"francais", "french"},
-    "anglais": {"anglais", "english"},
-    "arabe": {"arabe", "arabic"},
-    "darija": {"darija"},
-    "espagnol": {"espagnol", "spanish"},
-    "allemand": {"allemand", "german"},
-    "permis b": {"permis b", "permis de conduire"},
-    "hygiene": {"hygiene", "haccp"},
-    "cuisine": {"cuisine", "cuisinier"},
-}
-
-# Affichage lisible des clés du catalogue.
-SKILL_LABELS = {
-    "api rest": "API REST", "html/css": "HTML/CSS", "power bi": "Power BI",
-    "cnss": "CNSS", "crm": "CRM", "erp": "ERP", "seo": "SEO",
-    "reseaux": "Réseaux", "reseaux sociaux": "Réseaux sociaux",
-    "comptabilite": "Comptabilité", "negociation": "Négociation",
-    "francais": "Français", "anglais": "Anglais", "arabe": "Arabe",
-    "darija": "Darija", "espagnol": "Espagnol", "allemand": "Allemand",
-    "permis b": "Permis B", "hygiene": "Hygiène",
-    "analyse de donnees": "Analyse de données",
-    "saisie de donnees": "Saisie de données",
-    "securite informatique": "Sécurité informatique",
-    "publicite en ligne": "Publicité en ligne",
-    "machine learning": "Machine Learning",
-    "node.js": "Node.js", "c": "C", "c++": "C++",
-    "sql": "SQL", "php": "PHP", "java": "Java", "python": "Python",
-    "javascript": "JavaScript", "react": "React", "flask": "Flask",
-    "django": "Django", "streamlit": "Streamlit", "git": "Git",
-    "linux": "Linux", "windows": "Windows", "tableau": "Tableau",
-    "pandas": "Pandas", "excel": "Excel", "word": "Word",
-    "powerpoint": "PowerPoint", "outlook": "Outlook",
-    "google sheets": "Google Sheets", "sage": "Sage", "canva": "Canva",
-    "photoshop": "Photoshop", "illustrator": "Illustrator",
-    "autocad": "AutoCAD", "tests": "Tests", "telemarketing": "Télémarketing",
-    "relation client": "Relation client", "vente": "Vente",
-}
+DESIRED_MARKERS = (
+    "souhaite", "souhaitable", "apprecie", "un plus", "idealement",
+    "de preference", "serait un atout", "un atout", "atout", "bonus",
+    "nice to have", "optionnel", "si possible", "connaissance de",
+    "connaissances en",
+)
+MANDATORY_MARKERS = (
+    "obligatoire", "exige", "indispensable", "requis", "imperatif",
+    "must have", "maitrise de", "maitrise des", "maitrise du",
+)
 
 
-def skill_label(key: str) -> str:
-    return SKILL_LABELS.get(key, key[:1].upper() + key[1:])
+def _clauses(norm_text: str):
+    """Découper un texte normalisé en clauses (positions conservées)."""
+    parts, start = [], 0
+    for match in re.finditer(r"[.;\n•·|]", norm_text):
+        parts.append((start, match.start(), norm_text[start:match.start()]))
+        start = match.end()
+    parts.append((start, len(norm_text), norm_text[start:]))
+    return parts
 
 
-def extract_skills(text: str):
-    """Détecter les compétences du catalogue présentes dans un texte libre.
+def classify_offer_skills(offer_text: str):
+    """Compétences de l'offre, séparées en obligatoires et souhaitées.
 
-    Retourne une liste de clés canoniques, dans l'ordre du catalogue.
-    La recherche se fait sur le texte normalisé (minuscules, sans
-    accents) avec frontières de mots, pour éviter par exemple de
-    détecter « java » dans « javascript ».
+    Une compétence est « souhaitée » si un marqueur (souhaité, un plus,
+    apprécié, idéalement…) apparaît dans sa clause sans marqueur
+    d'obligation ; sinon elle est obligatoire (défaut). Si une
+    compétence apparaît dans les deux contextes, l'obligatoire gagne.
+    Retourne (mandatory_keys, desired_keys) dans l'ordre du catalogue.
     """
-    if not text:
-        return []
-    norm_text = " " + normalise(text) + " "
-    found = []
+    if not offer_text:
+        return [], []
+    norm_text = " " + normalise(offer_text) + " "
+    clauses = _clauses(norm_text)
+    mandatory, desired = [], []
     for key, variants in SKILL_CATALOG.items():
+        positions = []
         for variant in variants:
-            pattern = r"(?<![a-z0-9+#])" + re.escape(normalise(variant)) + r"(?![a-z0-9+#])"
-            if re.search(pattern, norm_text):
-                found.append(key)
+            positions += [m.start() for m in
+                          re.finditer(_skill_pattern(variant), norm_text)]
+        if not positions:
+            continue
+        is_mandatory = False
+        for pos in positions:
+            clause = next((text for begin, end, text in clauses
+                           if begin <= pos < end), "")
+            has_desired = any(marker in clause for marker in DESIRED_MARKERS)
+            has_mandatory = any(marker in clause
+                                for marker in MANDATORY_MARKERS)
+            if has_mandatory or not has_desired:
+                is_mandatory = True
                 break
-    return found
+        (mandatory if is_mandatory else desired).append(key)
+    return mandatory, desired
 
 
 def analyse_offer(cv_text: str, offer_text: str, extra_skills=None):
     """Comparer un CV (texte) à une offre (texte) collée par l'utilisateur.
 
-    Retourne un dict : score (%), matched, missing (libellés lisibles),
-    required (compétences détectées dans l'offre) et cv_skills.
-    `extra_skills` permet d'ajouter des compétences saisies à la main.
+    Retourne un dict : score global (%), skills_score, criteria_score,
+    criteria, required/mandatory/desired, matched/missing (libellés),
+    cv_skills et gap (ressources pour les compétences manquantes).
+    Les compétences obligatoires pèsent double par rapport aux
+    souhaitées dans le score de compétences. `extra_skills` permet
+    d'ajouter des compétences saisies à la main.
     """
     cv_keys = set(extract_skills(cv_text))
     for skill in extra_skills or []:
         cv_keys.update(extract_skills(skill))
         cv_keys.add(canonical(skill))
-    required_keys = extract_skills(offer_text)
+
+    mandatory_keys, desired_keys = classify_offer_skills(offer_text)
+    required_keys = [k for k in SKILL_CATALOG
+                     if k in mandatory_keys or k in desired_keys]
     matched = [k for k in required_keys if k in cv_keys]
     missing = [k for k in required_keys if k not in cv_keys]
-    skills_score = round(100 * len(matched) / len(required_keys)) if required_keys else 0
+
+    def weighted(keys):
+        return sum(2 if k in mandatory_keys else 1 for k in keys)
+
+    total_weight = weighted(required_keys)
+    skills_score = (round(100 * weighted(matched) / total_weight)
+                    if total_weight else 0)
+
     criteria = analyse_criteria(cv_text, offer_text)
     known = [c for c in criteria if c["status"] in ("ok", "ko")]
     if known:
-        criteria_score = round(100 * sum(c["status"] == "ok" for c in known) / len(known))
+        criteria_score = round(
+            100 * sum(c["status"] == "ok" for c in known) / len(known))
         score = round(0.7 * skills_score + 0.3 * criteria_score)
     else:
         criteria_score = None
         score = skills_score
+
     return {
         "score": score,
         "skills_score": skills_score,
         "criteria_score": criteria_score,
         "criteria": criteria,
         "required": [skill_label(k) for k in required_keys],
+        "mandatory": [skill_label(k) for k in mandatory_keys],
+        "desired": [skill_label(k) for k in desired_keys],
         "matched": [skill_label(k) for k in matched],
         "missing": [skill_label(k) for k in missing],
+        "matched_mandatory": [skill_label(k) for k in mandatory_keys
+                              if k in cv_keys],
+        "missing_mandatory": [skill_label(k) for k in mandatory_keys
+                              if k not in cv_keys],
+        "matched_desired": [skill_label(k) for k in desired_keys
+                            if k in cv_keys],
+        "missing_desired": [skill_label(k) for k in desired_keys
+                            if k not in cv_keys],
         "cv_skills": [skill_label(k) for k in sorted(cv_keys)],
         "gap": [
-            {"skill": skill_label(k), "resource": LEARNING_RESOURCES.get(k)}
+            {"skill": skill_label(k),
+             "resource": LEARNING_RESOURCES.get(k),
+             "desired": k in desired_keys}
             for k in missing
         ],
     }
 
 
 # ---------------------------------------------------------------------------
-# V2.1 — critères au-delà des compétences : niveaux de langues, expérience
-# et diplôme. Chaque critère détecté dans l'offre est comparé au CV et
-# affiché séparément ; le score global pondère les compétences à 70 % et
-# ces critères à 30 % (100 % compétences si aucun critère n'est détecté).
+# Critères au-delà des compétences : niveaux de langues, expérience,
+# diplôme. Chaque critère détecté dans l'offre est comparé au CV.
 # ---------------------------------------------------------------------------
 
 CEFR_ORDER = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5, "C2": 6}
@@ -300,37 +274,53 @@ LANGUAGES = {
     "darija": "Darija", "espagnol": "Espagnol", "allemand": "Allemand",
     "english": "Anglais", "french": "Français",
 }
+_LEVEL_ALTERNATION = "|".join(
+    [r"[abc][12]"] + [re.escape(word) for word in
+                       sorted(LEVEL_WORDS, key=len, reverse=True)])
+
+
+def _level_value(token: str) -> str:
+    token = token.strip()
+    if re.fullmatch(r"[abc][12]", token):
+        return token.upper()
+    return LEVEL_WORDS[token]
 
 
 def extract_language_levels(text: str):
     """Niveaux de langues mentionnés : {'Français': 'C1', ...}.
 
-    Cherche un niveau (B2, courant, bilingue…) près du nom de la langue,
-    dans une fenêtre de quelques mots avant/après.
+    Le mot de niveau doit être adjacent au nom de la langue
+    (« anglais B2 », « anglais (courant) », « bon niveau d'anglais »,
+    « niveau B2 en anglais ») pour ne pas attribuer à une langue le
+    niveau d'un autre élément (« Excel avancé, anglais » ne donne
+    aucun niveau à l'anglais).
     """
     if not text:
         return {}
     norm = normalise(text)
     levels = {}
     for lang_key, label in LANGUAGES.items():
-        for match in re.finditer(r"(?<![a-z])" + lang_key + r"(?![a-z])", norm):
-            start = max(0, match.start() - 40)
-            window = norm[start:match.end() + 40]
-            lang_pos = match.start() - start
-            # Le niveau retenu est celui le plus proche du nom de la langue,
-            # pour ne pas attribuer le B2 de l'anglais au français voisin.
-            candidates = []
-            for cefr in re.finditer(r"\b([abc][12])\b", window):
-                candidates.append((abs(cefr.start() - lang_pos),
-                                   cefr.group(1).upper()))
-            for word, level in LEVEL_WORDS.items():
-                pos = window.find(word)
-                if pos != -1:
-                    candidates.append((abs(pos - lang_pos), level))
-            found = min(candidates)[1] if candidates else None
-            if found and (label not in levels
-                          or CEFR_ORDER[found] > CEFR_ORDER[levels[label]]):
-                levels[label] = found
+        found_levels = []
+        # Niveau juste après la langue : "anglais b2", "anglais : courant",
+        # "anglais (b2)", "anglais - niveau b2".
+        after = re.compile(
+            r"(?<![a-z])" + lang_key +
+            r"(?![a-z])\s*(?:\(|:|-|,)?\s*(?:niveau\s+)?("
+            + _LEVEL_ALTERNATION + r")(?![a-z])")
+        # Niveau juste avant : "bon niveau d'anglais", "niveau b2 en anglais",
+        # "maitrise du francais", "courant en francais".
+        before = re.compile(
+            r"(?:niveau\s+)?(" + _LEVEL_ALTERNATION +
+            r")\s+(?:niveau\s+)?(?:de\s+|du\s+|des\s+|en\s+|d')?"
+            + lang_key + r"(?![a-z])")
+        for pattern in (after, before):
+            found_levels += [_level_value(m.group(1))
+                             for m in pattern.finditer(norm)]
+        if found_levels:
+            best = max(found_levels, key=lambda level: CEFR_ORDER[level])
+            if (label not in levels
+                    or CEFR_ORDER[best] > CEFR_ORDER[levels[label]]):
+                levels[label] = best
     return levels
 
 
@@ -341,14 +331,15 @@ def extract_experience_years(text: str):
     norm = normalise(text)
     years = []
     for pattern in (r"(\d{1,2})\s*ans?\s+d'experience",
-                    r"experience\s+(?:de\s+|d'au moins\s+|minimum\s+)?(\d{1,2})\s*ans?",
+                    r"experience\s+(?:de\s+|d'au moins\s+|minimum\s+)?"
+                    r"(\d{1,2})\s*ans?",
                     r"minimum\s+(\d{1,2})\s*ans?",
                     r"(\d{1,2})\s*years?\s+(?:of\s+)?experience"):
         years += [int(y) for y in re.findall(pattern, norm)]
     if years:
         return max(years)
-    if "debutant accepte" in norm or "premiere experience" in norm \
-            or "sans experience" in norm:
+    if ("debutant accepte" in norm or "premiere experience" in norm
+            or "sans experience" in norm):
         return 0
     return None
 
@@ -356,8 +347,10 @@ def extract_experience_years(text: str):
 EDUCATION_LEVELS = [
     (6, "Doctorat", [r"doctorat", r"\bphd\b"]),
     (5, "Master / Ingénieur (Bac+5)",
-     [r"bac\s*\+\s*5", r"\bmaster\b", r"ingenieur", r"m2\b"]),
-    (4, "Bac+4", [r"bac\s*\+\s*4", r"maitrise"]),
+     [r"bac\s*\+\s*5", r"\bmaster\b", r"ingenieur", r"\bm2\b"]),
+    # « maîtrise » seulement comme diplôme, pas le verbe « il maîtrise Excel ».
+    (4, "Bac+4", [r"bac\s*\+\s*4", r"maitrise\s+(?:en|es|de|d')",
+                   r"diplome de maitrise"]),
     (3, "Licence (Bac+3)", [r"bac\s*\+\s*3", r"\blicence\b", r"bachelor"]),
     (2, "Bac+2", [r"bac\s*\+\s*2", r"\bbts\b", r"\bdut\b", r"\bdeug\b",
                   r"technicien specialise"]),
@@ -365,15 +358,33 @@ EDUCATION_LEVELS = [
 ]
 
 
-def extract_education(text: str):
-    """Plus haut diplôme mentionné : (rang, libellé) ou None."""
+def _education_in(norm_text: str):
+    """Plus haut diplôme présent dans un texte déjà normalisé."""
+    for rank, label, patterns in EDUCATION_LEVELS:
+        if any(re.search(p, norm_text) for p in patterns):
+            return rank, label
+    return None
+
+
+def extract_education(text: str, for_offer: bool = False):
+    """Diplôme mentionné : (rang, libellé) ou None.
+
+    Pour un CV (défaut) : le plus haut diplôme trouvé. Pour une offre
+    (for_offer=True) : le diplôme minimum exigé — les clauses
+    « idéalement / de préférence / souhaité / un plus » sont ignorées,
+    donc « Bac+2 minimum, idéalement Master » donne Bac+2.
+    """
     if not text:
         return None
     norm = normalise(text)
-    for rank, label, patterns in EDUCATION_LEVELS:
-        if any(re.search(p, norm) for p in patterns):
-            return rank, label
-    return None
+    if not for_offer:
+        return _education_in(norm)
+    kept_clauses = []
+    for clause in re.split(r"[.;\n•·|,]", norm):
+        if any(marker in clause for marker in DESIRED_MARKERS):
+            continue
+        kept_clauses.append(clause)
+    return _education_in(" ".join(kept_clauses))
 
 
 def analyse_criteria(cv_text: str, offer_text: str):
@@ -403,7 +414,8 @@ def analyse_criteria(cv_text: str, offer_text: str):
     if offer_exp is not None:
         cv_exp = extract_experience_years(cv_text)
         if offer_exp == 0:
-            criteria.append({"label": "Expérience", "required": "débutant accepté",
+            criteria.append({"label": "Expérience",
+                             "required": "débutant accepté",
                              "yours": "—", "status": "ok"})
         elif cv_exp is None:
             criteria.append({"label": "Expérience",
@@ -416,7 +428,7 @@ def analyse_criteria(cv_text: str, offer_text: str):
                              "yours": f"{cv_exp} an(s)",
                              "status": "ok" if cv_exp >= offer_exp else "ko"})
 
-    offer_edu = extract_education(offer_text)
+    offer_edu = extract_education(offer_text, for_offer=True)
     if offer_edu:
         cv_edu = extract_education(cv_text)
         if cv_edu is None:
@@ -426,5 +438,16 @@ def analyse_criteria(cv_text: str, offer_text: str):
         else:
             criteria.append({"label": "Diplôme", "required": offer_edu[1],
                              "yours": cv_edu[1],
-                             "status": "ok" if cv_edu[0] >= offer_edu[0] else "ko"})
+                             "status": "ok" if cv_edu[0] >= offer_edu[0]
+                             else "ko"})
     return criteria
+
+
+if __name__ == "__main__":
+    profile = json.loads(
+        (BASE / "data" / "sample_profile.json").read_text(encoding="utf-8"))
+    for job in match_jobs(profile["skills"], load_jobs())[:3]:
+        print(f"{job['score']}% — {job['title']} "
+              f"({job['company']}, {job['location']})")
+        print(f"  ✓ {', '.join(job['matched']) or '—'}")
+        print(f"  ✗ manquant: {', '.join(job['missing']) or 'aucun'}")
