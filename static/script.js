@@ -31,3 +31,72 @@ const result = document.getElementById("result");
 if (result) {
   result.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
+// --- Suivi de candidatures (localStorage, rien côté serveur) ---
+const SUIVI_KEY = "ajm_candidatures";
+const STATUTS = ["À postuler", "Postulé", "Entretien", "Refusé", "Accepté"];
+
+function loadSuivi() {
+  try { return JSON.parse(localStorage.getItem(SUIVI_KEY)) || []; }
+  catch { return []; }
+}
+function saveSuivi(items) {
+  localStorage.setItem(SUIVI_KEY, JSON.stringify(items));
+}
+function renderSuivi() {
+  const box = document.getElementById("suivi-list");
+  if (!box) return;
+  const items = loadSuivi();
+  if (!items.length) {
+    box.innerHTML = "<p>Aucune candidature suivie pour le moment. " +
+      "Analyse une offre puis clique « Enregistrer dans mon suivi ».</p>";
+    return;
+  }
+  box.innerHTML = "";
+  items.forEach((item, i) => {
+    const row = document.createElement("div");
+    row.className = "suivi-row";
+    const info = document.createElement("span");
+    info.textContent = item.date + " · " + item.titre +
+      (item.score != null ? " · " + item.score + " %" : "");
+    const select = document.createElement("select");
+    STATUTS.forEach((s) => {
+      const opt = document.createElement("option");
+      opt.value = s; opt.textContent = s;
+      if (s === item.statut) opt.selected = true;
+      select.appendChild(opt);
+    });
+    select.addEventListener("change", () => {
+      const all = loadSuivi(); all[i].statut = select.value;
+      saveSuivi(all);
+    });
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "ghost"; del.textContent = "🗑";
+    del.title = "Retirer du suivi";
+    del.addEventListener("click", () => {
+      const all = loadSuivi(); all.splice(i, 1);
+      saveSuivi(all); renderSuivi();
+    });
+    row.append(info, select, del);
+    box.appendChild(row);
+  });
+}
+const saveBtn = document.getElementById("save-btn");
+if (saveBtn) {
+  saveBtn.addEventListener("click", () => {
+    const offer = document.getElementById("offer_text").value.trim();
+    const titre = (offer.split("\n")[0] || "Offre").slice(0, 80);
+    const items = loadSuivi();
+    items.unshift({
+      titre: titre,
+      score: Number(saveBtn.dataset.score),
+      statut: "À postuler",
+      date: new Date().toLocaleDateString("fr-FR"),
+    });
+    saveSuivi(items);
+    saveBtn.textContent = "✅ Enregistré dans le suivi";
+    renderSuivi();
+    document.getElementById("suivi").scrollIntoView({ behavior: "smooth" });
+  });
+}
+renderSuivi();

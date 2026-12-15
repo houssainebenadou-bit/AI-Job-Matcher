@@ -116,6 +116,11 @@
         {% endfor %}
       </ul>
       {% endif %}
+      <div class="actions">
+        <button type="button" id="save-btn" class="ghost"
+                data-score="{{ result.score }}">
+          📌 Enregistrer dans mon suivi de candidatures</button>
+      </div>
     </section>
     {% endif %}
 
@@ -149,6 +154,13 @@
         avec la lecture complète de l'offre.</p>
     </section>
     {% endif %}
+
+    <section class="card" id="suivi">
+      <h2>📌 Mon suivi de candidatures</h2>
+      <p class="privacy">Enregistré uniquement dans ton navigateur
+        (localStorage) : rien n'est envoyé au serveur.</p>
+      <div id="suivi-list"></div>
+    </section>
 
     <p class="privacy">🔒 L'analyse par catalogue se fait sur ce serveur,
       en mémoire : rien n'est enregistré. Si tu coches l'analyse IA,
