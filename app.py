@@ -6,7 +6,8 @@ Mode debug local :  FLASK_DEBUG=1 python3 app.py
 
 Déployée sur Vercel (toujours en ligne, sans mise en veille).
 Le CV déposé est lu en mémoire pendant la requête : rien n'est
-enregistré sur le serveur ni envoyé à un service externe.
+enregistré sur le serveur. Seule exception, si l'utilisateur coche
+l'analyse IA : le CV et l'offre sont envoyés à Google (Gemini).
 La version Streamlit reste disponible dans streamlit_app.py.
 """
 
@@ -18,6 +19,7 @@ from collections import defaultdict, deque
 
 from flask import Flask, render_template, request
 
+from gemini_analyse import GeminiError, analyse_ia
 from matcher import analyse_offer, extract_skills, skill_label
 from offer_fetch import OfferFetchError, fetch_offer_text
 
@@ -76,11 +78,14 @@ def read_cv_pdf(uploaded) -> str:
 
 
 def _render(result=None, error=None, cv_text="", offer_text="",
-            offer_url="", cv_skills=None, status=200):
+            offer_url="", cv_skills=None, ai_result=None, ai_error=None,
+            use_ai=False, status=200):
     return render_template("index.html", result=result, error=error,
                            cv_text=cv_text, offer_text=offer_text,
                            offer_url=offer_url,
-                           cv_skills=cv_skills or []), status
+                           cv_skills=cv_skills or [],
+                           ai_result=ai_result, ai_error=ai_error,
+                           use_ai=use_ai), status
 
 
 @app.route("/")
@@ -98,6 +103,7 @@ def analyser():
     cv_text = request.form.get("cv_text", "").strip()
     offer_text = request.form.get("offer_text", "").strip()
     offer_url = request.form.get("offer_url", "").strip()
+    use_ai = request.form.get("use_ai") == "on"
     errors = []
 
     if offer_url and not offer_text:
@@ -138,11 +144,25 @@ def analyser():
                     "compétences demandées (profil recherché, prérequis…).")
                 result = None
 
+    # Analyse IA uniquement si demandée ET si l'analyse par catalogue
+    # a réussi ; son échec ne masque jamais le résultat ci-dessus.
+    ai_result = ai_error = None
+    if use_ai and result is not None:
+        try:
+            ai_result = analyse_ia(cv_text, offer_text, score_info={
+                "score": result["score"],
+                "matched": result["matched"],
+                "missing": result["missing"],
+            })
+        except GeminiError as exc:
+            ai_error = str(exc)
+
     cv_skills = ([skill_label(k) for k in extract_skills(cv_text)]
                  if cv_text else [])
     return _render(result=result, error=" ".join(errors) or None,
                    cv_text=cv_text, offer_text=offer_text,
-                   offer_url=offer_url, cv_skills=cv_skills)
+                   offer_url=offer_url, cv_skills=cv_skills,
+                   ai_result=ai_result, ai_error=ai_error, use_ai=use_ai)
 
 
 @app.errorhandler(413)

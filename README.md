@@ -5,8 +5,10 @@
 Application qui compare le CV d'un candidat à une offre d'emploi :
 score de compatibilité, compétences présentes et manquantes (avec une
 ressource gratuite pour chacune), niveaux de langues, expérience et
-diplôme. Sans clé API ni service externe ; le CV est traité en mémoire,
-rien n'est enregistré.
+diplôme. L'analyse de base ne demande aucune clé API : le CV est
+traité en mémoire, rien n'est enregistré. Une analyse approfondie
+par IA (Google Gemini) est proposée en option, uniquement si
+l'utilisateur la coche (voir ci-dessous).
 
 ## ▶️ Démo en ligne
 
@@ -32,6 +34,16 @@ score, sans rien installer.
   Master…) détectés dans l'offre et comparés au CV.
   Score global = compétences 70 % + critères 30 % quand des critères
   sont détectés.
+- **Analyse approfondie par IA (optionnelle)** : en cochant la case
+  prévue, le CV et l'offre sont envoyés à Google Gemini, qui renvoie
+  un résumé, les points forts, les écarts, 3 actions concrètes et les
+  compétences implicites de l'offre. Sans la case, rien ne quitte le
+  serveur. Configuration : variable d'environnement
+  `GEMINI_API_KEY` (clé Google AI Studio, jamais dans le code) et
+  `GEMINI_MODEL` optionnelle (défaut : `gemini-2.5-flash`).
+  Le niveau gratuit de Gemini a un quota limité : en cas de
+  dépassement, un message l'indique et l'analyse par catalogue
+  reste affichée.
 - **Catalogue de compétences** (`data/skills.json`, source unique) :
   une centaine de compétences fréquentes dans les offres marocaines
   (informatique, data/cloud, gestion, commerce, administratif,
@@ -95,10 +107,15 @@ sur chaque push et pull request, en Python 3.12.
 
 ## Limites connues
 
-- **Analyse par catalogue, pas par IA** : seules les compétences de
+- **Analyse par catalogue par défaut** : seules les compétences de
   `data/skills.json` sont détectées ; une compétence absente du
   catalogue (ou formulée de façon inhabituelle) ne comptera pas.
-  Les scores sont indicatifs, à croiser avec la lecture de l'offre.
+  L'analyse IA optionnelle (Gemini) comprend mieux les formulations
+  libres, mais elle peut se tromper ou inventer : ses conseils sont
+  indicatifs, comme les scores, à croiser avec la lecture de l'offre.
+- **Quota IA gratuit** : l'analyse Gemini dépend du quota gratuit de
+  la clé configurée ; une fois atteint, elle est indisponible
+  jusqu'au renouvellement (l'analyse par catalogue reste active).
 - **Lecture par lien partielle** : les grandes plateformes
   (LinkedIn, Indeed…) bloquent souvent la lecture automatique ;
   dans ce cas, coller le texte de l'offre reste la méthode fiable.
@@ -126,6 +143,7 @@ sur chaque push et pull request, en Python 3.12.
 ```
 ai-job-matcher-v1/
 ├── app.py                      # Version web Flask (déployée sur Vercel)
+├── gemini_analyse.py           # Analyse IA optionnelle (Gemini, stdlib)
 ├── streamlit_app.py            # Version Streamlit (V1 + V2)
 ├── app_lite.py                 # Interface web légère, Python standard seul
 ├── matcher.py                  # Moteur de matching et d'analyse (testable seul)

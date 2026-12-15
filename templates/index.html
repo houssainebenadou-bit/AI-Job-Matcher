@@ -47,6 +47,13 @@
         </section>
       </div>
 
+      <label class="ai-option" for="use_ai">
+        <input type="checkbox" id="use_ai" name="use_ai"
+               {% if use_ai %}checked{% endif %}>
+        🤖 Analyse approfondie par IA (Gemini) — ton CV et l'offre
+        seront envoyés à Google pour cette analyse
+      </label>
+
       <div class="actions">
         <button type="submit" class="primary">🎯 Calculer ma compatibilité</button>
         <button type="button" id="example-btn" class="ghost">Essayer avec un exemple</button>
@@ -112,10 +119,42 @@
     </section>
     {% endif %}
 
-    <p class="privacy">🔒 Ton CV est analysé en mémoire pendant la requête :
-      rien n'est enregistré sur le serveur ni envoyé à un service externe.
-      Analyse par catalogue de compétences et synonymes — indicative,
-      à croiser avec la lecture complète de l'offre.</p>
+    {% if ai_error %}
+    <div class="alert" role="alert">🤖 {{ ai_error }}</div>
+    {% endif %}
+
+    {% if ai_result %}
+    <section class="card result" id="ai-result">
+      <h2>🤖 Analyse approfondie par IA (Gemini)</h2>
+      {% if ai_result.resume %}<p>{{ ai_result.resume }}</p>{% endif %}
+      <div class="grid">
+        <div>
+          <h3>💪 Points forts</h3>
+          <ul>{% for item in ai_result.points_forts %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+        <div>
+          <h3>🧩 Écarts</h3>
+          <ul>{% for item in ai_result.ecarts %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+      </div>
+      {% if ai_result.competences_implicites %}
+      <h3>🔍 Compétences implicites de l'offre</h3>
+      <p>{% for skill in ai_result.competences_implicites %}<span class="chip chip-neutral">{{ skill }}</span>{% endfor %}</p>
+      {% endif %}
+      {% if ai_result.conseils %}
+      <h3>🚀 3 actions concrètes</h3>
+      <ol>{% for item in ai_result.conseils %}<li>{{ item }}</li>{% endfor %}</ol>
+      {% endif %}
+      <p class="privacy">Analyse générée par IA : indicative, à croiser
+        avec la lecture complète de l'offre.</p>
+    </section>
+    {% endif %}
+
+    <p class="privacy">🔒 L'analyse par catalogue se fait sur ce serveur,
+      en mémoire : rien n'est enregistré. Si tu coches l'analyse IA,
+      le texte de ton CV et de l'offre est envoyé à Google (Gemini)
+      pour cette analyse uniquement. Résultats indicatifs, à croiser
+      avec la lecture complète de l'offre.</p>
   </main>
 
   <footer>

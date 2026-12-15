@@ -1,0 +1,161 @@
+"""Analyse approfondie optionnelle par IA (Google Gemini).
+
+Contrairement à l'analyse par catalogue (matcher.py, 100 % locale),
+cette analyse envoie le texte du CV et de l'offre à Google : elle ne
+doit donc être lancée que si l'utilisateur l'a explicitement demandée
+(case cochée dans le formulaire).
+
+Configuration par variables d'environnement uniquement :
+- GEMINI_API_KEY : clé API Google AI Studio (jamais dans le code).
+- GEMINI_MODEL   : modèle à utiliser (défaut : gemini-2.5-flash).
+
+Bibliothèque standard seule (urllib), aucune dépendance ajoutée.
+"""
+
+import json
+import os
+import urllib.error
+import urllib.request
+
+API_URL = ("https://generativelanguage.googleapis.com/v1beta/models/"
+           "{model}:generateContent")
+DEFAULT_MODEL = "gemini-2.5-flash"
+TIMEOUT = 25  # secondes
+MAX_INPUT_CHARS = 8000  # par texte (CV et offre), pour borner le coût
+MAX_ITEMS = 6  # éléments max par liste retournée
+MAX_ITEM_CHARS = 300
+MAX_RESUME_CHARS = 1200
+
+
+class GeminiError(Exception):
+    """Erreur d'analyse IA, avec un message affichable à l'utilisateur.
+
+    Le message ne contient jamais la clé API ni le corps brut de la
+    réponse d'erreur de Google.
+    """
+
+
+def _clean_list(value, limit=MAX_ITEMS):
+    """Valider une liste de chaînes : types, nombre et longueur bornés."""
+    if not isinstance(value, list):
+        return []
+    items = []
+    for item in value:
+        if isinstance(item, str) and item.strip():
+            items.append(item.strip()[:MAX_ITEM_CHARS])
+        if len(items) >= limit:
+            break
+    return items
+
+
+def _parse_response(payload):
+    """Extraire et valider le JSON d'analyse de la réponse Gemini."""
+    try:
+        text = payload["candidates"][0]["content"]["parts"][0]["text"]
+    except (KeyError, IndexError, TypeError):
+        raise GeminiError(
+            "L'analyse IA n'a pas renvoyé de résultat exploitable. "
+            "Réessaie dans un moment.") from None
+    if not isinstance(text, str):
+        raise GeminiError(
+            "L'analyse IA n'a pas renvoyé de résultat exploitable. "
+            "Réessaie dans un moment.")
+    # Retirer d'éventuelles balises de code Markdown autour du JSON.
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.split("\n", 1)[-1]
+        if cleaned.rstrip().endswith("```"):
+            cleaned = cleaned.rstrip()[:-3]
+    try:
+        data = json.loads(cleaned)
+    except ValueError:
+        raise GeminiError(
+            "L'analyse IA n'a pas renvoyé de résultat exploitable. "
+            "Réessaie dans un moment.") from None
+    if not isinstance(data, dict):
+        raise GeminiError(
+            "L'analyse IA n'a pas renvoyé de résultat exploitable. "
+            "Réessaie dans un moment.")
+    resume = data.get("resume")
+    return {
+        "resume": (resume.strip()[:MAX_RESUME_CHARS]
+                   if isinstance(resume, str) else ""),
+        "points_forts": _clean_list(data.get("points_forts")),
+        "ecarts": _clean_list(data.get("ecarts")),
+        "conseils": _clean_list(data.get("conseils"), limit=3),
+        "competences_implicites": _clean_list(
+            data.get("competences_implicites")),
+    }
+
+
+def _prompt(cv_text, offer_text, score_info):
+    """Prompt français demandant un JSON strict, rien d'autre."""
+    contexte = ""
+    if score_info:
+        contexte = (
+            "\nAnalyse automatique déjà faite (par catalogue de "
+            f"compétences) : score {score_info.get('score')} %, "
+            f"compétences présentes : "
+            f"{', '.join(score_info.get('matched') or []) or 'aucune'} ; "
+            f"manquantes : "
+            f"{', '.join(score_info.get('missing') or []) or 'aucune'}.\n")
+    return (
+        "Tu es un conseiller en recrutement au Maroc. Compare ce CV à "
+        "cette offre d'emploi et réponds UNIQUEMENT avec un objet JSON "
+        "valide, sans texte avant ni après, avec exactement ces clés :\n"
+        '- "resume" : 2 à 3 phrases sur l\'adéquation globale.\n'
+        '- "points_forts" : liste des atouts du candidat pour ce poste.\n'
+        '- "ecarts" : liste des écarts importants par rapport à l\'offre.\n'
+        '- "conseils" : exactement 3 actions concrètes pour améliorer '
+        "ses chances (formation, reformulation du CV, préparation…).\n"
+        '- "competences_implicites" : compétences que la formulation de '
+        "l'offre sous-entend sans les nommer explicitement.\n"
+        "Réponds en français, de façon concrète et honnête, sans "
+        "inventer d'expérience absente du CV."
+        f"{contexte}\n--- CV ---\n{cv_text[:MAX_INPUT_CHARS]}\n"
+        f"\n--- OFFRE D'EMPLOI ---\n{offer_text[:MAX_INPUT_CHARS]}"
+    )
+
+
+def analyse_ia(cv_text, offer_text, score_info=None):
+    """Analyse approfondie CV/offre par Gemini. Lève GeminiError sinon.
+
+    Retourne un dict : resume, points_forts, ecarts, conseils (3),
+    competences_implicites.
+    """
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise GeminiError(
+            "Analyse IA non configurée sur ce serveur. L'analyse par "
+            "catalogue ci-dessus reste disponible.")
+    model = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
+    body = json.dumps({
+        "contents": [{"parts": [{"text": _prompt(cv_text, offer_text,
+                                                  score_info)}]}],
+        "generationConfig": {"responseMimeType": "application/json"},
+    }).encode("utf-8")
+    request = urllib.request.Request(
+        API_URL.format(model=model), data=body, method="POST",
+        headers={"Content-Type": "application/json",
+                 "x-goog-api-key": api_key})
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 429:
+            raise GeminiError(
+                "Quota gratuit de l'IA atteint pour le moment. "
+                "Réessaie plus tard ; l'analyse par catalogue "
+                "ci-dessus reste valable.") from None
+        raise GeminiError(
+            "L'analyse IA a échoué (erreur du service Google). "
+            "Réessaie dans un moment.") from None
+    except (urllib.error.URLError, TimeoutError, OSError):
+        raise GeminiError(
+            "Impossible de joindre le service d'IA (réseau ou délai "
+            "dépassé). Réessaie dans un moment.") from None
+    except ValueError:
+        raise GeminiError(
+            "L'analyse IA n'a pas renvoyé de résultat exploitable. "
+            "Réessaie dans un moment.") from None
+    return _parse_response(payload)
