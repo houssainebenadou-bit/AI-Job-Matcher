@@ -152,3 +152,30 @@ def test_echec_ia_garde_resultat_catalogue(monkeypatch):
     assert "Quota gratuit" in body          # message IA affiché
     assert "Score de compatibilité" in body  # résultat catalogue intact
     assert "Power BI" in body
+
+
+def test_modele_404_repli_sur_autre_modele(monkeypatch):
+    """404 sur le modèle par défaut -> essai du modèle suivant."""
+    import io
+    import json as _json
+    import urllib.error
+
+    monkeypatch.setenv("GEMINI_API_KEY", "cle-test")
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    appels = []
+
+    def fake_urlopen(request, timeout=None):
+        appels.append(request.full_url)
+        if len(appels) == 1:
+            raise urllib.error.HTTPError(request.full_url, 404, "nf",
+                                         None, io.BytesIO(b"{}"))
+        payload = {"candidates": [{"content": {"parts": [{"text":
+                   _json.dumps({"resume": "Ok", "points_forts": [],
+                                "ecarts": [], "conseils": [],
+                                "competences_implicites": []})}]}}]}
+        return io.BytesIO(_json.dumps(payload).encode())
+
+    monkeypatch.setattr(gemini_analyse.urllib.request, "urlopen",
+                        fake_urlopen)
+    assert gemini_analyse.analyse_ia("cv", "offre")["resume"] == "Ok"
+    assert len(appels) == 2

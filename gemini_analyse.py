@@ -20,6 +20,10 @@ import urllib.request
 API_URL = ("https://generativelanguage.googleapis.com/v1beta/models/"
            "{model}:generateContent")
 DEFAULT_MODEL = "gemini-2.5-flash"
+# Si le modèle par défaut n'est pas disponible pour la clé (404), on
+# essaie ces modèles gratuits courants, dans l'ordre.
+FALLBACK_MODELS = ("gemini-2.5-flash-lite", "gemini-2.0-flash",
+                   "gemini-2.0-flash-lite", "gemini-1.5-flash")
 TIMEOUT = 25  # secondes
 MAX_INPUT_CHARS = 8000  # par texte (CV et offre), pour borner le coût
 MAX_ITEMS = 6  # éléments max par liste retournée
@@ -128,36 +132,45 @@ def analyse_ia(cv_text, offer_text, score_info=None):
         raise GeminiError(
             "Analyse IA non configurée sur ce serveur. L'analyse par "
             "catalogue ci-dessus reste disponible.")
-    model = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
+    configured = os.environ.get("GEMINI_MODEL", "").strip()
+    models = [configured] if configured else [DEFAULT_MODEL,
+                                               *FALLBACK_MODELS]
     body = json.dumps({
         "contents": [{"parts": [{"text": _prompt(cv_text, offer_text,
                                                   score_info)}]}],
         "generationConfig": {"responseMimeType": "application/json"},
     }).encode("utf-8")
-    request = urllib.request.Request(
-        API_URL.format(model=model), data=body, method="POST",
-        headers={"Content-Type": "application/json",
-                 "x-goog-api-key": api_key})
-    try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        if exc.code == 429:
+    last_code = None
+    for model in models:
+        request = urllib.request.Request(
+            API_URL.format(model=model), data=body, method="POST",
+            headers={"Content-Type": "application/json",
+                     "x-goog-api-key": api_key})
+        try:
+            with urllib.request.urlopen(request,
+                                        timeout=TIMEOUT) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            return _parse_response(payload)
+        except urllib.error.HTTPError as exc:
+            if exc.code == 429:
+                raise GeminiError(
+                    "Quota gratuit de l'IA atteint pour le moment. "
+                    "Réessaie plus tard ; l'analyse par catalogue "
+                    "ci-dessus reste valable.") from None
+            last_code = exc.code
+            if exc.code != 404:
+                break  # autre erreur : changer de modèle n'aidera pas
+        except (urllib.error.URLError, TimeoutError, OSError):
             raise GeminiError(
-                "Quota gratuit de l'IA atteint pour le moment. "
-                "Réessaie plus tard ; l'analyse par catalogue "
-                "ci-dessus reste valable.") from None
-        # Code HTTP seulement (jamais le corps brut ni la clé) : il aide
-        # le propriétaire à diagnostiquer (400 modèle, 401/403 clé…).
-        raise GeminiError(
-            f"L'analyse IA a échoué (erreur Google {exc.code}). "
-            "Réessaie dans un moment.") from None
-    except (urllib.error.URLError, TimeoutError, OSError):
-        raise GeminiError(
-            "Impossible de joindre le service d'IA (réseau ou délai "
-            "dépassé). Réessaie dans un moment.") from None
-    except ValueError:
-        raise GeminiError(
-            "L'analyse IA n'a pas renvoyé de résultat exploitable. "
-            "Réessaie dans un moment.") from None
-    return _parse_response(payload)
+                "Impossible de joindre le service d'IA (réseau ou délai "
+                "dépassé). Réessaie dans un moment.") from None
+        except ValueError:
+            raise GeminiError(
+                "L'analyse IA n'a pas renvoyé de résultat exploitable. "
+                "Réessaie dans un moment.") from None
+    # Code HTTP seulement (jamais le corps brut ni la clé) : il aide
+    # le propriétaire à diagnostiquer (404 modèle, 401/403 clé…).
+    raise GeminiError(
+        f"L'analyse IA a échoué (erreur Google {last_code}). "
+        "Réessaie dans un moment.")
+
