@@ -22,9 +22,8 @@ API_URL = ("https://generativelanguage.googleapis.com/v1beta/models/"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 # Si le modèle par défaut n'est pas disponible pour la clé (404), on
 # essaie ces modèles gratuits courants, dans l'ordre.
-FALLBACK_MODELS = ("gemini-3.8-flash", "gemini-2.5-flash",
-                   "gemini-2.5-flash-lite")
-TIMEOUT = 25  # secondes
+FALLBACK_MODELS = ("gemini-3.8-flash",)
+TIMEOUT = 15  # secondes par modèle (limite fonction Vercel)
 MAX_INPUT_CHARS = 8000  # par texte (CV et offre), pour borner le coût
 MAX_ITEMS = 6  # éléments max par liste retournée
 MAX_ITEM_CHARS = 300
@@ -163,9 +162,8 @@ def analyse_ia(cv_text, offer_text, score_info=None):
             # 404 modèle indisponible, 500/503 modèle surchargé :
             # on essaie le modèle suivant.
         except (urllib.error.URLError, TimeoutError, OSError):
-            raise GeminiError(
-                "Impossible de joindre le service d'IA (réseau ou délai "
-                "dépassé). Réessaie dans un moment.") from None
+            last_code = "réseau/délai"
+            continue  # modèle suivant si disponible
         except ValueError:
             raise GeminiError(
                 "L'analyse IA n'a pas renvoyé de résultat exploitable. "
