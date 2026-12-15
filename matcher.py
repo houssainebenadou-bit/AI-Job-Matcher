@@ -127,7 +127,7 @@ SKILL_CATALOG = {
     "streamlit": {"streamlit"},
     "git": {"git", "github", "gitlab"},
     "api rest": {"api rest", "rest api", "api"},
-    "tests": {"tests unitaires", "pytest", "testing"},
+    "tests": {"tests unitaires", "pytest", "tests automatises"},
     "linux": {"linux", "ubuntu", "debian"},
     "windows": {"windows"},
     "reseaux": {"reseaux", "reseau informatique", "tcp/ip", "cisco"},
