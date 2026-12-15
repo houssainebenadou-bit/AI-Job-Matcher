@@ -7,7 +7,7 @@ doit donc être lancée que si l'utilisateur l'a explicitement demandée
 
 Configuration par variables d'environnement uniquement :
 - GEMINI_API_KEY : clé API Google AI Studio (jamais dans le code).
-- GEMINI_MODEL   : modèle à utiliser (défaut : gemini-2.5-flash).
+- GEMINI_MODEL   : modèle à utiliser (défaut : gemini-3.5-flash-lite).
 
 Bibliothèque standard seule (urllib), aucune dépendance ajoutée.
 """
@@ -19,11 +19,11 @@ import urllib.request
 
 API_URL = ("https://generativelanguage.googleapis.com/v1beta/models/"
            "{model}:generateContent")
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 # Si le modèle par défaut n'est pas disponible pour la clé (404), on
 # essaie ces modèles gratuits courants, dans l'ordre.
-FALLBACK_MODELS = ("gemini-2.5-flash-lite", "gemini-2.0-flash",
-                   "gemini-2.0-flash-lite", "gemini-1.5-flash")
+FALLBACK_MODELS = ("gemini-3.8-flash", "gemini-2.5-flash",
+                   "gemini-2.5-flash-lite")
 TIMEOUT = 25  # secondes
 MAX_INPUT_CHARS = 8000  # par texte (CV et offre), pour borner le coût
 MAX_ITEMS = 6  # éléments max par liste retournée

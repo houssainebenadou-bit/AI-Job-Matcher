@@ -40,7 +40,7 @@ score, sans rien installer.
   compétences implicites de l'offre. Sans la case, rien ne quitte le
   serveur. Configuration : variable d'environnement
   `GEMINI_API_KEY` (clé Google AI Studio, jamais dans le code) et
-  `GEMINI_MODEL` optionnelle (défaut : `gemini-2.5-flash`).
+  `GEMINI_MODEL` optionnelle (défaut : `gemini-3.5-flash-lite`).
   Le niveau gratuit de Gemini a un quota limité : en cas de
   dépassement, un message l'indique et l'analyse par catalogue
   reste affichée.
