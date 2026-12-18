@@ -109,6 +109,29 @@ ruff check .     # lint
 La CI GitHub Actions (`.github/workflows/ci.yml`) lance pytest et ruff
 sur chaque push et pull request, en Python 3.12.
 
+## Méthode de matching
+
+Le score par défaut est un **matching par règles**, pas un modèle
+d'apprentissage automatique : un catalogue d'une centaine de compétences
+(`data/skills.json`) est recherché dans le texte du CV et de l'offre, et
+le score est la part des compétences requises détectées (les
+compétences « souhaitées » pèsent moitié moins ; langues, expérience et
+diplôme comptent pour 30 % quand ils sont détectés). L'**analyse Gemini
+est optionnelle** et désactivée par défaut : elle n'intervient que si
+l'utilisateur coche la case, auquel cas le CV et l'offre sont envoyés à
+Google. Le nom « AI » du projet renvoie à cette analyse optionnelle, pas
+au moteur de score de base.
+
+## Construction et rôle de l'IA
+
+Ce projet a été développé avec une assistance IA importante. Le
+propriétaire a défini le produit (côté candidat d'abord), les choix du
+catalogue de compétences orienté offres marocaines et les priorités ;
+il teste la démo et décide des publications. Le code a été en grande
+partie généré puis relu, corrigé et testé (suite pytest et lint en CI).
+C'est donc une réalisation assistée par IA, dirigée et validée par son
+auteur, et non du code entièrement écrit à la main.
+
 ## Limites connues
 
 - **Analyse par catalogue par défaut** : seules les compétences de
