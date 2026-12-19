@@ -6,7 +6,7 @@ const fileName = document.getElementById("file-name");
 if (fileInput && fileName) {
   fileInput.addEventListener("change", () => {
     fileName.textContent = fileInput.files.length
-      ? "📄 " + fileInput.files[0].name
+      ? fileInput.files[0].name
       : "";
   });
 }
@@ -77,7 +77,7 @@ function renderSuivi() {
       saveSuivi(all);
     });
     const del = document.createElement("button");
-    del.type = "button"; del.className = "ghost"; del.textContent = "🗑";
+    del.type = "button"; del.className = "ghost"; del.textContent = "Retirer";
     del.title = "Retirer du suivi";
     del.addEventListener("click", () => {
       const all = loadSuivi(); all.splice(i, 1);
@@ -103,7 +103,7 @@ if (saveBtn) {
     });
     saveSuivi(items);
     saveBtn.disabled = true;
-    saveBtn.textContent = "✅ Enregistré dans le suivi";
+    saveBtn.textContent = "Enregistré dans le suivi";
     renderSuivi();
     document.getElementById("suivi").scrollIntoView({ behavior: "smooth" });
   });

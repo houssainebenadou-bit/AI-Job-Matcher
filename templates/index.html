@@ -8,8 +8,14 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+  <div class="topbar">
+    <div class="wordmark">AI Job Matcher<span>+ Skill Gap</span></div>
+    <div class="topbar-meta">CV × Offre — Maroc</div>
+  </div>
+
   <header class="hero">
-    <h1>🎯 AI Job Matcher <span>+ Skill Gap</span></h1>
+    <p class="eyebrow">Analyse CV × offre — gratuit, sans compte</p>
+    <h1>Ton CV face à l'offre, <em>chiffre à l'appui.</em></h1>
     <p>Dépose ton CV, colle une offre d'emploi, et découvre ton score de
        compatibilité — et exactement ce qu'il te manque pour décrocher le poste.</p>
   </header>
@@ -22,8 +28,8 @@
     <form method="post" action="{{ url_for('analyser') }}" enctype="multipart/form-data">
       <div class="grid">
         <section class="card">
-          <h2>1️⃣ Ton CV</h2>
-          <label class="file-label" for="cv_pdf">📄 Déposer mon CV (PDF, 4 Mo max)</label>
+          <div class="card-head"><span class="step">01</span><h2>Ton CV</h2></div>
+          <label class="file-label" for="cv_pdf">Déposer mon CV<small>PDF, 4 Mo maximum — lu en mémoire, jamais enregistré</small></label>
           <input type="file" id="cv_pdf" name="cv_pdf" accept="application/pdf">
           <p class="file-name" id="file-name"></p>
           <label for="cv_text">…ou coller le texte de ton CV / tes compétences</label>
@@ -37,11 +43,11 @@
         </section>
 
         <section class="card">
-          <h2>2️⃣ L'offre d'emploi</h2>
-          <label for="offer_url">🔗 Colle le lien de l'offre (on essaie de la lire)</label>
+          <div class="card-head"><span class="step">02</span><h2>L'offre d'emploi</h2></div>
+          <label for="offer_url">Lien de l'offre (lecture automatique)</label>
           <input type="url" id="offer_url" name="offer_url" value="{{ offer_url }}"
                  placeholder="https://…">
-          <label for="offer_text">…ou colle le texte complet de l'offre (Indeed, LinkedIn, Rekrute…)</label>
+          <label for="offer_text">…ou texte complet de l'offre (Indeed, LinkedIn, Rekrute…)</label>
           <textarea id="offer_text" name="offer_text" rows="9"
             placeholder="Exemple : Nous recherchons un assistant data maîtrisant Python, SQL, Power BI et Excel. Anglais souhaité…">{{ offer_text }}</textarea>
         </section>
@@ -50,12 +56,12 @@
       <label class="ai-option" for="use_ai">
         <input type="checkbox" id="use_ai" name="use_ai"
                {% if use_ai %}checked{% endif %}>
-        🤖 Analyse approfondie par IA (Gemini) — ton CV et l'offre
-        seront envoyés à Google pour cette analyse
+        <span>Analyse approfondie par IA (Gemini)
+        <small>— ton CV et l'offre seront envoyés à Google pour cette analyse</small></span>
       </label>
 
       <div class="actions">
-        <button type="submit" class="primary">🎯 Calculer ma compatibilité</button>
+        <button type="submit" class="primary">Calculer ma compatibilité</button>
         <button type="button" id="example-btn" class="ghost">Essayer avec un exemple</button>
       </div>
     </form>
@@ -78,28 +84,28 @@
 
       <div class="grid">
         <div>
-          <h3>🎯 Compétences obligatoires</h3>
-          {% for skill in result.matched_mandatory %}<span class="chip chip-ok">✅ {{ skill }}</span>{% endfor %}
-          {% for skill in result.missing_mandatory %}<span class="chip chip-ko">❌ {{ skill }}</span>{% endfor %}
-          {% if not result.mandatory %}<p>—</p>{% endif %}
+          <h3>Compétences obligatoires</h3>
+          {% for skill in result.matched_mandatory %}<span class="chip chip-ok">{{ skill }}</span>{% endfor %}
+          {% for skill in result.missing_mandatory %}<span class="chip chip-ko">{{ skill }}</span>{% endfor %}
+          {% if not result.mandatory %}<p class="none">Aucune détectée.</p>{% endif %}
         </div>
         <div>
-          <h3>⭐ Compétences souhaitées</h3>
-          {% for skill in result.matched_desired %}<span class="chip chip-ok">✅ {{ skill }}</span>{% endfor %}
-          {% for skill in result.missing_desired %}<span class="chip chip-neutral">➕ {{ skill }}</span>{% endfor %}
-          {% if not result.desired %}<p>—</p>{% endif %}
+          <h3>Compétences souhaitées</h3>
+          {% for skill in result.matched_desired %}<span class="chip chip-ok">{{ skill }}</span>{% endfor %}
+          {% for skill in result.missing_desired %}<span class="chip chip-neutral">{{ skill }}</span>{% endfor %}
+          {% if not result.desired %}<p class="none">Aucune détectée.</p>{% endif %}
         </div>
       </div>
 
       {% if result.criteria %}
-      <h3>📌 Critères de l'offre</h3>
+      <h3>Critères de l'offre</h3>
       <table class="criteria">
         <thead><tr><th>Critère</th><th>Demandé</th><th>Toi</th><th></th></tr></thead>
         <tbody>
         {% for c in result.criteria %}
           <tr>
             <td>{{ c.label }}</td><td>{{ c.required }}</td><td>{{ c.yours }}</td>
-            <td>{% if c.status == 'ok' %}✅{% elif c.status == 'ko' %}❌{% else %}❔{% endif %}</td>
+            <td>{% if c.status == 'ok' %}OK{% elif c.status == 'ko' %}Manquant{% else %}À vérifier{% endif %}</td>
           </tr>
         {% endfor %}
         </tbody>
@@ -107,7 +113,7 @@
       {% endif %}
 
       {% if result.gap %}
-      <h3>📚 Pour combler l'écart (gratuit)</h3>
+      <h3>Pour combler l'écart — ressources gratuites</h3>
       <ul class="gap">
         {% for item in result.gap %}
         <li><strong>{{ item.skill }}</strong>{% if item.desired %} (souhaitée){% endif %}
@@ -119,35 +125,35 @@
       <div class="actions">
         <button type="button" id="save-btn" class="ghost"
                 data-score="{{ result.score }}">
-          📌 Enregistrer dans mon suivi de candidatures</button>
+          Enregistrer dans mon suivi de candidatures</button>
       </div>
     </section>
     {% endif %}
 
     {% if ai_error %}
-    <div class="alert" role="alert">🤖 {{ ai_error }}</div>
+    <div class="alert" role="alert">{{ ai_error }}</div>
     {% endif %}
 
     {% if ai_result %}
     <section class="card result" id="ai-result">
-      <h2>🤖 Analyse approfondie par IA (Gemini)</h2>
+      <div class="card-head"><span class="step">IA</span><h2>Analyse approfondie par IA (Gemini)</h2></div>
       {% if ai_result.resume %}<p>{{ ai_result.resume }}</p>{% endif %}
       <div class="grid">
         <div>
-          <h3>💪 Points forts</h3>
+          <h3>Points forts</h3>
           <ul>{% for item in ai_result.points_forts %}<li>{{ item }}</li>{% endfor %}</ul>
         </div>
         <div>
-          <h3>🧩 Écarts</h3>
+          <h3>Écarts</h3>
           <ul>{% for item in ai_result.ecarts %}<li>{{ item }}</li>{% endfor %}</ul>
         </div>
       </div>
       {% if ai_result.competences_implicites %}
-      <h3>🔍 Compétences implicites de l'offre</h3>
+      <h3>Compétences implicites de l'offre</h3>
       <p>{% for skill in ai_result.competences_implicites %}<span class="chip chip-neutral">{{ skill }}</span>{% endfor %}</p>
       {% endif %}
       {% if ai_result.conseils %}
-      <h3>🚀 3 actions concrètes</h3>
+      <h3>3 actions concrètes</h3>
       <ol>{% for item in ai_result.conseils %}<li>{{ item }}</li>{% endfor %}</ol>
       {% endif %}
       <p class="privacy">Analyse générée par IA : indicative, à croiser
@@ -156,13 +162,13 @@
     {% endif %}
 
     <section class="card" id="suivi">
-      <h2>📌 Mon suivi de candidatures</h2>
+      <div class="card-head"><span class="step">03</span><h2>Mon suivi de candidatures</h2></div>
       <p class="privacy">Enregistré uniquement dans ton navigateur
         (localStorage) : rien n'est envoyé au serveur.</p>
       <div id="suivi-list"></div>
     </section>
 
-    <p class="privacy">🔒 L'analyse par catalogue se fait sur ce serveur,
+    <p class="privacy">L'analyse par catalogue se fait sur ce serveur,
       en mémoire : rien n'est enregistré. Si tu coches l'analyse IA,
       le texte de ton CV et de l'offre est envoyé à Google (Gemini)
       pour cette analyse uniquement. Résultats indicatifs, à croiser
@@ -170,9 +176,8 @@
   </main>
 
   <footer>
-    <p>Projet étudiant — code source sur
-      <a href="https://github.com/houssainebenadou-bit/AI-Job-Matcher" target="_blank" rel="noopener">GitHub</a>
-      · Python (Flask) · HTML · CSS · JavaScript</p>
+    <span>Projet étudiant — Python (Flask) · HTML · CSS · JavaScript</span>
+    <a href="https://github.com/houssainebenadou-bit/AI-Job-Matcher" target="_blank" rel="noopener">Code source sur GitHub</a>
   </footer>
 
   <script src="{{ url_for('static', filename='script.js') }}"></script>
