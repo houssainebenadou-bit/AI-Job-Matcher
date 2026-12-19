@@ -413,3 +413,19 @@ footer {
   flex-wrap: wrap;
 }
 footer a { color: var(--blue); font-weight: 600; text-decoration: none; }
+
+/* --- Verdict + infos de l'offre --- */
+.verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: .9rem;
+  flex-wrap: wrap;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: .95rem 1.15rem;
+  margin-top: 1.2rem;
+}
+.verdict .status { margin-top: .15rem; font-size: .88rem; }
+.verdict p { margin: 0; flex: 1; min-width: 220px; font-size: .95rem; }
+.verdict .offer-info { flex-basis: 100%; }

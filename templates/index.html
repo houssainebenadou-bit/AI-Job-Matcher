@@ -115,6 +115,16 @@
         </div>
       </div>
 
+      <div class="verdict">
+        <span class="status {% if result.verdict.label == 'Profil solide' %}status-ok{% elif result.verdict.label == 'À tenter' %}status-unknown{% else %}status-ko{% endif %}">{{ result.verdict.label }}</span>
+        <p>{{ result.verdict.advice }}</p>
+        {% if result.offer_info %}
+        <p class="offer-info">
+          {% for info in result.offer_info %}<span class="chip chip-neutral">{{ info }}</span>{% endfor %}
+        </p>
+        {% endif %}
+      </div>
+
       <div class="grid">
         <div>
           <h3>Compétences obligatoires</h3>
@@ -159,6 +169,8 @@
         <button type="button" id="save-btn" class="ghost"
                 data-score="{{ result.score }}">
           Enregistrer dans mon suivi de candidatures</button>
+        <button type="button" id="copy-btn" class="ghost">
+          Copier le résumé</button>
       </div>
     </section>
     {% endif %}
@@ -199,6 +211,10 @@
       <p class="privacy">Enregistré uniquement dans ton navigateur
         (localStorage) : rien n'est envoyé au serveur.</p>
       <div id="suivi-list"></div>
+      <div class="actions">
+        <button type="button" id="export-suivi" class="ghost">
+          Exporter mon suivi (CSV)</button>
+      </div>
     </section>
 
     <p class="privacy">L'analyse par catalogue se fait sur ce serveur,

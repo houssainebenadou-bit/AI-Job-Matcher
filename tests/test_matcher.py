@@ -8,8 +8,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from matcher import (analyse_offer, classify_offer_skills,
                      extract_education, extract_experience_years,
-                     extract_language_levels, extract_skills,
-                     load_jobs, match_jobs, normalise)
+                     extract_language_levels, extract_offer_info,
+                     extract_skills, load_jobs, match_jobs, normalise)
 
 
 def test_v1_sample_ranking():
@@ -193,6 +193,26 @@ def test_experience_fourchette_borne_basse():
     # Le maximum reste retenu quand une autre mention est plus haute.
     assert extract_experience_years(
         "5 ans d'expérience, dont 1 à 2 ans en management") == 5
+
+
+def test_verdict_selon_score():
+    solide = analyse_offer("Python, SQL, Excel",
+                           "Python, SQL, Excel obligatoires")
+    assert solide["verdict"]["label"] == "Profil solide"
+    ecart = analyse_offer("Vente, darija",
+                          "Python, SQL, Power BI, Docker obligatoires")
+    assert ecart["verdict"]["label"] == "Écart important"
+
+
+def test_extract_offer_info():
+    info = extract_offer_info(
+        "CDI basé à Casablanca, salaire 8 000 à 10 000 MAD, "
+        "télétravail partiel. Python, SQL.")
+    assert info == ["CDI", "Casablanca", "8 000 – 10 000 MAD",
+                    "Télétravail"]
+    assert extract_offer_info("Assistant data, Python, SQL") == []
+    assert extract_offer_info("Stage à Rabat, 3000 MAD") == \
+        ["Stage", "Rabat", "3 000 MAD"]
 
 
 if __name__ == "__main__":

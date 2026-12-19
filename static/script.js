@@ -109,3 +109,52 @@ if (saveBtn) {
   });
 }
 renderSuivi();
+
+// --- Copier le résumé du résultat (pour le partager ou le noter) ---
+const copyBtn = document.getElementById("copy-btn");
+if (copyBtn) {
+  copyBtn.addEventListener("click", async () => {
+    const score = document.querySelector(".score");
+    const verdict = document.querySelector(".verdict .status");
+    const ok = [...document.querySelectorAll(".chip-ok")]
+      .map((c) => c.textContent.trim());
+    const ko = [...document.querySelectorAll(".chip-ko")]
+      .map((c) => c.textContent.trim());
+    const lines = [
+      "AI Job Matcher — score : " +
+        (score ? score.textContent.trim().replace(/\s+/g, " ") : "?"),
+      verdict ? "Verdict : " + verdict.textContent.trim() : "",
+      ok.length ? "Compétences présentes : " + ok.join(", ") : "",
+      ko.length ? "Compétences manquantes : " + ko.join(", ") : "",
+    ].filter(Boolean);
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      copyBtn.textContent = "Résumé copié";
+    } catch {
+      copyBtn.textContent = "Copie impossible ici";
+    }
+  });
+}
+
+// --- Exporter le suivi de candidatures en CSV ---
+const exportBtn = document.getElementById("export-suivi");
+if (exportBtn) {
+  exportBtn.addEventListener("click", () => {
+    const items = loadSuivi();
+    if (!items.length) {
+      exportBtn.textContent = "Aucune candidature à exporter";
+      return;
+    }
+    const esc = (v) => '"' + String(v ?? "").replaceAll('"', '""') + '"';
+    const csv = ["Date,Offre,Score %,Statut",
+      ...items.map((i) => [i.date, i.titre, i.score ?? "", i.statut]
+        .map(esc).join(","))].join("\n");
+    const url = URL.createObjectURL(
+      new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "suivi-candidatures.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+}
