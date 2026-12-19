@@ -16,6 +16,7 @@ Si le site bloque la lecture automatique (LinkedIn, Indeed…),
 l'utilisateur colle le texte de l'offre à la place.
 """
 
+import codecs
 import html
 import http.client
 import ipaddress
@@ -24,6 +25,7 @@ import re
 import socket
 import ssl
 import time
+import zlib
 from urllib.parse import urljoin, urlparse
 
 MAX_BYTES = 1_000_000
@@ -65,7 +67,11 @@ def _resolve_public_ips(hostname: str, port: int):
         return [str(literal)]
 
     try:
-        infos = socket.getaddrinfo(hostname, port, proto=socket.IPPROTO_TCP)
+        # Nom internationalisé -> forme ASCII (punycode) pour le DNS,
+        # l'en-tête Host et le SNI TLS.
+        ascii_hostname = hostname.encode("idna").decode("ascii")
+        infos = socket.getaddrinfo(ascii_hostname, port,
+                                   proto=socket.IPPROTO_TCP)
     except (socket.gaierror, UnicodeError):
         raise OfferFetchError(
             "Impossible de lire ce lien automatiquement (site protégé ?). "
@@ -136,13 +142,14 @@ def _fetch_once(parsed, port: int, ip: str, deadline: float):
     donc le certificat reste vérifié normalement.
     """
     timeout = _remaining(deadline)
+    ascii_hostname = parsed.hostname.encode("idna").decode("ascii")
     sock = socket.create_connection((ip, port), timeout=timeout)
     try:
         if parsed.scheme == "https":
             context = ssl.create_default_context()
-            sock = context.wrap_socket(sock, server_hostname=parsed.hostname)
+            sock = context.wrap_socket(sock, server_hostname=ascii_hostname)
         sock.settimeout(_remaining(deadline))
-        connection = http.client.HTTPConnection(parsed.hostname, port,
+        connection = http.client.HTTPConnection(ascii_hostname, port,
                                                 timeout=timeout)
         connection.sock = sock
         path = parsed.path or "/"
@@ -152,6 +159,7 @@ def _fetch_once(parsed, port: int, ip: str, deadline: float):
             "User-Agent": USER_AGENT,
             "Accept": "text/html,application/xhtml+xml,text/plain",
             "Accept-Language": "fr,en",
+            "Accept-Encoding": "gzip, deflate",
             "Connection": "close",
         })
         response = connection.getresponse()
@@ -164,6 +172,33 @@ def _fetch_once(parsed, port: int, ip: str, deadline: float):
             sock.close()
         except OSError:
             pass
+
+
+def _decode_body(body: bytes, headers: dict) -> str:
+    """Décoder le corps : décompression bornée, charset validé.
+
+    Un charset inconnu ou invalide retombe sur UTF-8 au lieu de lever
+    LookupError (qui donnait une erreur 500 côté web).
+    """
+    encoding = headers.get("content-encoding", "").strip().lower()
+    if encoding in ("gzip", "deflate"):
+        # wbits=31 : gzip ; wbits=-15 : deflate brut (repli fréquent).
+        for wbits in ((31,) if encoding == "gzip" else (15, -15)):
+            try:
+                body = zlib.decompressobj(wbits).decompress(
+                    body, MAX_BYTES + 1)
+                break
+            except zlib.error:
+                continue
+    charset = "utf-8"
+    match = re.search(r"charset=[\"']?([\w-]+)",
+                      headers.get("content-type", ""), flags=re.I)
+    if match:
+        try:
+            charset = codecs.lookup(match.group(1)).name
+        except LookupError:
+            charset = "utf-8"
+    return body[:MAX_BYTES].decode(charset, errors="replace")
 
 
 def extract_html_text(page_html: str) -> str:
@@ -227,18 +262,13 @@ def fetch_offer_text(url: str) -> str:
                 "Impossible de lire ce lien automatiquement "
                 "(site protégé ?). Colle le texte de l'offre à la place.")
 
-        content_type = headers.get("content-type", "").split(";")[0].strip()
+        content_type = (headers.get("content-type", "")
+                        .split(";")[0].strip().lower())
         if content_type and content_type not in _ALLOWED_CONTENT_TYPES:
             raise OfferFetchError(
                 "Ce lien ne mène pas à une page d'offre lisible. "
                 "Colle le texte de l'offre à la place.")
-        charset = "utf-8"
-        match = re.search(r"charset=([\w-]+)",
-                          headers.get("content-type", ""))
-        if match:
-            charset = match.group(1)
-        text = extract_html_text(
-            body[:MAX_BYTES].decode(charset, errors="replace"))
+        text = extract_html_text(_decode_body(body, headers))
         if len(text) < 80:
             raise OfferFetchError(
                 "La page lue ne contient pas assez de texte d'offre. "

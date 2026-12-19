@@ -163,6 +163,38 @@ def test_obligatoire_vs_souhaite():
     assert mandatory == ["docker"] and desired == []
 
 
+def test_souhaite_contexte_liste_et_titre():
+    # Titre seul puis liste à puces : tout est souhaité.
+    mandatory, desired = classify_offer_skills(
+        "Python, SQL requis. Un plus : • Docker • Kubernetes • Git")
+    assert mandatory == ["python", "sql"]
+    assert set(desired) == {"docker", "kubernetes", "git"}
+    # Liste séparée par des points-virgules après le marqueur.
+    mandatory, desired = classify_offer_skills(
+        "Souhaitées : Docker ; Kubernetes ; Git. Python obligatoire.")
+    assert mandatory == ["python"]
+    assert set(desired) == {"docker", "kubernetes", "git"}
+    # Mais pas de propagation après un point : nouvelle phrase =
+    # contexte par défaut (obligatoire).
+    mandatory, desired = classify_offer_skills(
+        "Docker souhaité. Python et SQL au quotidien.")
+    assert set(mandatory) == {"python", "sql"}
+    assert desired == ["docker"]
+
+
+def test_experience_fourchette_borne_basse():
+    assert extract_experience_years(
+        "2 à 3 ans d'expérience minimum") == 2
+    assert extract_experience_years("2-3 ans d'expérience") == 2
+    assert extract_experience_years("expérience de 2 à 3 ans") == 2
+    # Une fourchette sans rapport avec l'expérience ne compte pas.
+    assert extract_experience_years(
+        "formation de 2 à 3 ans, débutant accepté") == 0
+    # Le maximum reste retenu quand une autre mention est plus haute.
+    assert extract_experience_years(
+        "5 ans d'expérience, dont 1 à 2 ans en management") == 5
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):

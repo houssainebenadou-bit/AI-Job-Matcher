@@ -11,7 +11,7 @@ import io
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 from matcher import load_jobs, match_jobs, skill_gap
 
@@ -64,6 +64,9 @@ def render(skills):
             gap_html += "</ul>"
 
     skills_value = html.escape(", ".join(skills))
+    # Le lien CSV doit transporter les compétences affichées, sinon le
+    # téléchargement retombe sur le profil par défaut.
+    csv_href = "/results.csv?skills=" + quote(", ".join(skills))
     return f"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -83,7 +86,7 @@ button {{ padding: 10px 16px; font-size: 15px; }}
 <input name="skills" value="{skills_value}">
 <button type="submit">Calculer</button>
 </form>
-<p><a href="/results.csv">⬇️ Télécharger les résultats (CSV)</a></p>
+<p><a href="{csv_href}">⬇️ Télécharger les résultats (CSV)</a></p>
 <table><tr><th>Offre</th><th>Entreprise</th><th>Lieu</th><th>Match</th><th>Compétences manquantes</th></tr>
 {rows}</table>
 {gap_html}
