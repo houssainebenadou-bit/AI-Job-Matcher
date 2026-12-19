@@ -122,6 +122,45 @@ def test_fetch_offer_text_redirection_mock():
     assert "Python" in text
 
 
+def _fetch_with_headers(headers, body):
+    def fake_fetch_once(parsed, port, ip, deadline):
+        return 200, headers, body
+
+    original_dns = offer_fetch.socket.getaddrinfo
+    original_fetch = offer_fetch._fetch_once
+    offer_fetch.socket.getaddrinfo = _fake_getaddrinfo("93.184.216.34")
+    offer_fetch._fetch_once = fake_fetch_once
+    try:
+        return fetch_offer_text("https://offres.exemple.ma/poste/1")
+    finally:
+        offer_fetch.socket.getaddrinfo = original_dns
+        offer_fetch._fetch_once = original_fetch
+
+
+_PAGE = ("<html><body><main><h1>Assistant data</h1><p>Python, SQL, "
+         "Power BI et Excel. Français courant, anglais B2. "
+         "2 ans d'expérience, Bac+3.</p></main></body></html>")
+
+
+def test_fetch_charset_inconnu_et_content_type_capitalise():
+    # Avant : LookupError (500) sur charset inconnu, et rejet de
+    # « Text/HTML » à cause de la casse.
+    text = _fetch_with_headers(
+        {"content-type": "Text/HTML; charset=charset-bidon-xyz"},
+        _PAGE.encode())
+    assert "Assistant data" in text and "Power BI" in text
+
+
+def test_fetch_page_gzip():
+    import gzip
+
+    text = _fetch_with_headers(
+        {"content-type": "text/html; charset=utf-8",
+         "content-encoding": "gzip"},
+        gzip.compress(_PAGE.encode()))
+    assert "Assistant data" in text and "Power BI" in text
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):

@@ -156,12 +156,19 @@ MANDATORY_MARKERS = (
 
 
 def _clauses(norm_text: str):
-    """Découper un texte normalisé en clauses (positions conservées)."""
-    parts, start = [], 0
+    """Découper un texte normalisé en clauses (positions conservées).
+
+    Retourne des tuples (début, fin, texte, séparateur_avant) : le
+    séparateur permet de distinguer une liste (« Docker ; Kubernetes »)
+    d'une nouvelle phrase (« Docker souhaité. Python… »).
+    """
+    parts, start, separator = [], 0, ""
     for match in re.finditer(r"[.;\n•·|]", norm_text):
-        parts.append((start, match.start(), norm_text[start:match.start()]))
+        parts.append((start, match.start(),
+                      norm_text[start:match.start()], separator))
+        separator = match.group()
         start = match.end()
-    parts.append((start, len(norm_text), norm_text[start:]))
+    parts.append((start, len(norm_text), norm_text[start:], separator))
     return parts
 
 
@@ -170,30 +177,66 @@ def classify_offer_skills(offer_text: str):
 
     Une compétence est « souhaitée » si un marqueur (souhaité, un plus,
     apprécié, idéalement…) apparaît dans sa clause sans marqueur
-    d'obligation ; sinon elle est obligatoire (défaut). Si une
-    compétence apparaît dans les deux contextes, l'obligatoire gagne.
-    Retourne (mandatory_keys, desired_keys) dans l'ordre du catalogue.
+    d'obligation ; sinon elle est obligatoire (défaut). Le contexte
+    « souhaité » se propage dans une liste : après un titre seul
+    (« Un plus : • Docker • Kubernetes ») et entre éléments séparés
+    par ; • · | (« Souhaitées : Docker ; Kubernetes »), mais pas après
+    un point (« Docker souhaité. Python… » : Python reste obligatoire).
+    Si une compétence apparaît dans les deux contextes, l'obligatoire
+    gagne. Retourne (mandatory_keys, desired_keys), ordre du catalogue.
     """
     if not offer_text:
         return [], []
     norm_text = " " + normalise(offer_text) + " "
     clauses = _clauses(norm_text)
-    mandatory, desired = [], []
+
+    # Positions de chaque compétence, pour savoir quelles clauses en
+    # contiennent (un titre « souhaitées : » seul n'en contient pas).
+    skill_positions = {}
     for key, variants in SKILL_CATALOG.items():
         positions = []
         for variant in variants:
             positions += [m.start() for m in
                           re.finditer(_skill_pattern(variant), norm_text)]
-        if not positions:
-            continue
+        if positions:
+            skill_positions[key] = positions
+    clause_has_skill = [
+        any(begin <= pos < end
+            for positions in skill_positions.values() for pos in positions)
+        for begin, end, _text, _sep in clauses
+    ]
+
+    # Clause « souhaitée » effective, contexte de liste compris.
+    clause_desired = []
+    in_desired_list = False
+    after_desired_heading = False
+    for (_begin, _end, text, separator), has_skill in zip(
+            clauses, clause_has_skill):
+        has_desired = any(marker in text for marker in DESIRED_MARKERS)
+        has_mandatory = any(marker in text for marker in MANDATORY_MARKERS)
+        if has_mandatory:
+            desired_clause = False
+            in_desired_list = after_desired_heading = False
+        elif has_desired:
+            desired_clause = True
+            in_desired_list = True
+            after_desired_heading = not has_skill
+        elif in_desired_list and (separator in ";•·|"
+                                  or after_desired_heading):
+            desired_clause = True
+            after_desired_heading = False
+        else:
+            desired_clause = False
+            in_desired_list = after_desired_heading = False
+        clause_desired.append(desired_clause)
+
+    mandatory, desired = [], []
+    for key, positions in skill_positions.items():
         is_mandatory = False
         for pos in positions:
-            clause = next((text for begin, end, text in clauses
-                           if begin <= pos < end), "")
-            has_desired = any(marker in clause for marker in DESIRED_MARKERS)
-            has_mandatory = any(marker in clause
-                                for marker in MANDATORY_MARKERS)
-            if has_mandatory or not has_desired:
+            index = next((i for i, (begin, end, _t, _s) in enumerate(clauses)
+                          if begin <= pos < end), None)
+            if index is None or not clause_desired[index]:
                 is_mandatory = True
                 break
         (mandatory if is_mandatory else desired).append(key)
@@ -334,11 +377,29 @@ def extract_language_levels(text: str):
 
 
 def extract_experience_years(text: str):
-    """Années d'expérience mentionnées (le maximum trouvé), ou None."""
+    """Années d'expérience mentionnées (le maximum trouvé), ou None.
+
+    Une fourchette (« 2 à 3 ans d'expérience », « 2-3 ans ») compte
+    pour sa borne basse : c'est le minimum demandé par l'offre.
+    """
     if not text:
         return None
     norm = normalise(text)
     years = []
+    range_pattern = re.compile(
+        r"(?:experience\s+(?:de\s+|d'au moins\s+|minimum\s+)?)?"
+        r"(\d{1,2})\s*(?:a|-|–|—)\s*\d{1,2}\s*ans?"
+        r"(?:\s+d'experience)?")
+    for match in range_pattern.finditer(norm):
+        # Ne retenir que les fourchettes liées à l'expérience, pas
+        # « de 2020 à 2023 » (les années sont sur 4 chiffres, déjà
+        # exclues) ni « 2 à 3 ans de formation ».
+        context = norm[max(0, match.start() - 20):match.end() + 20]
+        if "experience" in context:
+            years.append(int(match.group(1)))
+    # Retirer les fourchettes pour ne pas relire leur borne haute
+    # comme un minimum (« 2 à 3 ans d'expérience » -> pas 3).
+    norm = range_pattern.sub(" ", norm)
     for pattern in (r"(\d{1,2})\s*ans?\s+d'experience",
                     r"experience\s+(?:de\s+|d'au moins\s+|minimum\s+)?"
                     r"(\d{1,2})\s*ans?",

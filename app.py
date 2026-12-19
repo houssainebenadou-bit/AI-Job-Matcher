@@ -47,8 +47,17 @@ def _client_ip() -> str:
 def _rate_limited(ip: str, bucket=None, limit=RATE_LIMIT_MAX) -> bool:
     """True si l'IP a dépassé la limite sur la fenêtre glissante."""
     now = time.monotonic()
+    bucket = bucket if bucket is not None else _rate_limit_hits
     with _rate_limit_lock:
-        hits = (bucket if bucket is not None else _rate_limit_hits)[ip]
+        # Ménage occasionnel : sans lui, chaque IP vue une fois reste
+        # dans le dict pour toujours (fuite mémoire lente).
+        if len(bucket) > 512:
+            expired = [key for key, old_hits in bucket.items()
+                       if not old_hits
+                       or old_hits[-1] <= now - RATE_LIMIT_WINDOW]
+            for key in expired:
+                del bucket[key]
+        hits = bucket[ip]
         while hits and hits[0] <= now - RATE_LIMIT_WINDOW:
             hits.popleft()
         if len(hits) >= limit:
