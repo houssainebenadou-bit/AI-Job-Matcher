@@ -1,6 +1,6 @@
 """AI Job Matcher + Skill Gap — V2 (Streamlit).
 
-Lancer :  pip install -r requirements.txt
+Lancer :  pip install -r requirements-streamlit.txt
            streamlit run streamlit_app.py
 
 V2 : l'utilisateur dépose son CV (PDF) ou colle son texte, colle le texte

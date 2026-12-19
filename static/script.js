@@ -37,11 +37,17 @@ const SUIVI_KEY = "ajm_candidatures";
 const STATUTS = ["À postuler", "Postulé", "Entretien", "Refusé", "Accepté"];
 
 function loadSuivi() {
-  try { return JSON.parse(localStorage.getItem(SUIVI_KEY)) || []; }
-  catch { return []; }
+  try {
+    const items = JSON.parse(localStorage.getItem(SUIVI_KEY));
+    // Entrée corrompue ou d'un ancien format : repartir proprement
+    // au lieu de planter tout le suivi.
+    if (!Array.isArray(items)) return [];
+    return items.filter((item) => item && typeof item.titre === "string");
+  } catch { return []; }
 }
 function saveSuivi(items) {
-  localStorage.setItem(SUIVI_KEY, JSON.stringify(items));
+  try { localStorage.setItem(SUIVI_KEY, JSON.stringify(items)); }
+  catch { /* stockage plein ou bloqué : le suivi reste en mémoire */ }
 }
 function renderSuivi() {
   const box = document.getElementById("suivi-list");
@@ -84,16 +90,19 @@ function renderSuivi() {
 const saveBtn = document.getElementById("save-btn");
 if (saveBtn) {
   saveBtn.addEventListener("click", () => {
+    if (saveBtn.disabled) return;
     const offer = document.getElementById("offer_text").value.trim();
     const titre = (offer.split("\n")[0] || "Offre").slice(0, 80);
+    const score = Number(saveBtn.dataset.score);
     const items = loadSuivi();
     items.unshift({
       titre: titre,
-      score: Number(saveBtn.dataset.score),
+      score: Number.isFinite(score) ? score : null,
       statut: "À postuler",
       date: new Date().toLocaleDateString("fr-FR"),
     });
     saveSuivi(items);
+    saveBtn.disabled = true;
     saveBtn.textContent = "✅ Enregistré dans le suivi";
     renderSuivi();
     document.getElementById("suivi").scrollIntoView({ behavior: "smooth" });

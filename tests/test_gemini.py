@@ -67,6 +67,17 @@ def test_analyse_ia_succes(monkeypatch):
     assert captured["timeout"] == 15
 
 
+def test_analyse_ia_reponse_en_plusieurs_parties(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "cle-de-test")
+    texte = json.dumps(ANALYSE)
+    payload = {"candidates": [{"content": {"parts": [
+        {"text": texte[:20]}, {"text": texte[20:]}]}}]}
+    monkeypatch.setattr(
+        gemini_analyse.urllib.request, "urlopen",
+        lambda request, timeout=None: _fake_response(payload))
+    assert analyse_ia("CV", "Offre") == ANALYSE
+
+
 def test_analyse_ia_sans_cle(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     try:

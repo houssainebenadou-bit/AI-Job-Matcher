@@ -112,6 +112,19 @@ def test_erreurs_url_et_pdf_combinees():
     _rate_limit_hits.clear()
 
 
+def test_rate_limit_menage_anciennes_ip():
+    import time
+    from collections import defaultdict, deque
+
+    bucket = defaultdict(deque)
+    old = time.monotonic() - web_app.RATE_LIMIT_WINDOW - 1
+    for i in range(600):
+        bucket[f"192.0.2.{i}"].append(old)
+    assert web_app._rate_limited("203.0.113.1", bucket, 5) is False
+    # Les IP expirées sont purgées, pas accumulées pour toujours.
+    assert len(bucket) == 1
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):

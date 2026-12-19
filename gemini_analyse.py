@@ -54,8 +54,11 @@ def _clean_list(value, limit=MAX_ITEMS):
 def _parse_response(payload):
     """Extraire et valider le JSON d'analyse de la réponse Gemini."""
     try:
-        text = payload["candidates"][0]["content"]["parts"][0]["text"]
-    except (KeyError, IndexError, TypeError):
+        parts = payload["candidates"][0]["content"]["parts"]
+        # La réponse peut être découpée en plusieurs morceaux.
+        text = "".join(part.get("text", "") for part in parts
+                       if isinstance(part, dict))
+    except (KeyError, IndexError, TypeError, AttributeError):
         raise GeminiError(
             "L'analyse IA n'a pas renvoyé de résultat exploitable. "
             "Réessaie dans un moment.") from None
