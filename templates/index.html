@@ -8,19 +8,47 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <div class="topbar">
-    <div class="wordmark">AI Job Matcher<span>+ Skill Gap</span></div>
-    <div class="topbar-meta">CV × Offre — Maroc</div>
-  </div>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">AI Job Matcher</div>
+        <div class="brand-sub">+ Skill Gap</div>
+      </div>
+    </div>
+    <div>
+      <p class="nav-group-label">Menu</p>
+      <nav class="nav">
+        <a href="#" class="active">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>Analyser une offre</span>
+        </a>
+        <a href="#suivi">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span>Mon suivi</span>
+        </a>
+        <a href="https://github.com/houssainebenadou-bit/AI-Job-Matcher" target="_blank" rel="noopener">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>
+          <span>Code source</span>
+        </a>
+      </nav>
+    </div>
+    <div class="sidebar-foot">
+      Gratuit, sans compte.<br>
+      Ton CV n'est jamais enregistré.
+    </div>
+  </aside>
 
-  <header class="hero">
-    <p class="eyebrow">Analyse CV × offre — gratuit, sans compte</p>
-    <h1>Ton CV face à l'offre, <em>chiffre à l'appui.</em></h1>
-    <p>Dépose ton CV, colle une offre d'emploi, et découvre ton score de
-       compatibilité — et exactement ce qu'il te manque pour décrocher le poste.</p>
-  </header>
-
+  <div class="content">
   <main>
+    <div class="page-head">
+      <h1>Analyser une offre</h1>
+      <p>Dépose ton CV, colle une offre d'emploi, et découvre ton score de
+         compatibilité — et exactement ce qu'il te manque pour décrocher le poste.</p>
+    </div>
     {% if error %}
     <div class="alert" role="alert">{{ error }}</div>
     {% endif %}
@@ -28,7 +56,7 @@
     <form method="post" action="{{ url_for('analyser') }}" enctype="multipart/form-data">
       <div class="grid">
         <section class="card">
-          <div class="card-head"><span class="step">01</span><h2>Ton CV</h2></div>
+          <div class="card-head"><span class="step">1</span><div><h2>Ton CV</h2><p>PDF ou texte collé</p></div></div>
           <label class="file-label" for="cv_pdf">Déposer mon CV<small>PDF, 4 Mo maximum — lu en mémoire, jamais enregistré</small></label>
           <input type="file" id="cv_pdf" name="cv_pdf" accept="application/pdf">
           <p class="file-name" id="file-name"></p>
@@ -43,7 +71,7 @@
         </section>
 
         <section class="card">
-          <div class="card-head"><span class="step">02</span><h2>L'offre d'emploi</h2></div>
+          <div class="card-head"><span class="step">2</span><div><h2>L'offre d'emploi</h2><p>Lien ou texte complet</p></div></div>
           <label for="offer_url">Lien de l'offre (lecture automatique)</label>
           <input type="url" id="offer_url" name="offer_url" value="{{ offer_url }}"
                  placeholder="https://…">
@@ -69,7 +97,12 @@
     {% if result %}
     <section class="card result" id="result">
       <div class="score-row">
-        <div class="score">{{ result.score }}<small> %</small></div>
+        <div class="score-box">
+          <div class="score-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+          </div>
+          <div class="score">{{ result.score }}<small> %</small></div>
+        </div>
         <div class="score-detail">
           <p><strong>Score de compatibilité</strong>
              {% if result.criteria_score is not none %}
@@ -80,6 +113,16 @@
              {% endif %}</p>
           <div class="bar"><div class="bar-fill" style="width: {{ result.score }}%"></div></div>
         </div>
+      </div>
+
+      <div class="verdict">
+        <span class="status {% if result.verdict.label == 'Profil solide' %}status-ok{% elif result.verdict.label == 'À tenter' %}status-unknown{% else %}status-ko{% endif %}">{{ result.verdict.label }}</span>
+        <p>{{ result.verdict.advice }}</p>
+        {% if result.offer_info %}
+        <p class="offer-info">
+          {% for info in result.offer_info %}<span class="chip chip-neutral">{{ info }}</span>{% endfor %}
+        </p>
+        {% endif %}
       </div>
 
       <div class="grid">
@@ -105,7 +148,7 @@
         {% for c in result.criteria %}
           <tr>
             <td>{{ c.label }}</td><td>{{ c.required }}</td><td>{{ c.yours }}</td>
-            <td>{% if c.status == 'ok' %}OK{% elif c.status == 'ko' %}Manquant{% else %}À vérifier{% endif %}</td>
+            <td><span class="status status-{{ c.status }}">{% if c.status == 'ok' %}OK{% elif c.status == 'ko' %}Manquant{% else %}À vérifier{% endif %}</span></td>
           </tr>
         {% endfor %}
         </tbody>
@@ -126,6 +169,8 @@
         <button type="button" id="save-btn" class="ghost"
                 data-score="{{ result.score }}">
           Enregistrer dans mon suivi de candidatures</button>
+        <button type="button" id="copy-btn" class="ghost">
+          Copier le résumé</button>
       </div>
     </section>
     {% endif %}
@@ -136,7 +181,7 @@
 
     {% if ai_result %}
     <section class="card result" id="ai-result">
-      <div class="card-head"><span class="step">IA</span><h2>Analyse approfondie par IA (Gemini)</h2></div>
+      <div class="card-head"><span class="step">IA</span><div><h2>Analyse approfondie par IA (Gemini)</h2><p>Lecture libre du CV et de l'offre</p></div></div>
       {% if ai_result.resume %}<p>{{ ai_result.resume }}</p>{% endif %}
       <div class="grid">
         <div>
@@ -162,10 +207,14 @@
     {% endif %}
 
     <section class="card" id="suivi">
-      <div class="card-head"><span class="step">03</span><h2>Mon suivi de candidatures</h2></div>
+      <div class="card-head"><span class="step">3</span><div><h2>Mon suivi de candidatures</h2><p>Enregistré dans ton navigateur</p></div></div>
       <p class="privacy">Enregistré uniquement dans ton navigateur
         (localStorage) : rien n'est envoyé au serveur.</p>
       <div id="suivi-list"></div>
+      <div class="actions">
+        <button type="button" id="export-suivi" class="ghost">
+          Exporter mon suivi (CSV)</button>
+      </div>
     </section>
 
     <p class="privacy">L'analyse par catalogue se fait sur ce serveur,
@@ -179,6 +228,8 @@
     <span>Projet étudiant — Python (Flask) · HTML · CSS · JavaScript</span>
     <a href="https://github.com/houssainebenadou-bit/AI-Job-Matcher" target="_blank" rel="noopener">Code source sur GitHub</a>
   </footer>
+  </div>
+</div>
 
   <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>

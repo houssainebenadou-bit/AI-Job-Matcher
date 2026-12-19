@@ -281,7 +281,25 @@ def analyse_offer(cv_text: str, offer_text: str, extra_skills=None):
         criteria_score = None
         score = skills_score
 
+    missing_mandatory = [k for k in mandatory_keys if k not in cv_keys]
+    if score >= 75 and not missing_mandatory:
+        verdict = {"label": "Profil solide",
+                   "advice": "Tu couvres l'essentiel : postule, et mets "
+                             "tes compétences obligatoires en avant "
+                             "dans ton CV."}
+    elif score >= 55:
+        verdict = {"label": "À tenter",
+                   "advice": "Le poste est à portée : comble d'abord "
+                             "les écarts obligatoires ci-dessous, "
+                             "puis postule."}
+    else:
+        verdict = {"label": "Écart important",
+                   "advice": "Prépare-toi avant de postuler : commence "
+                             "par les ressources gratuites ci-dessous."}
+
     return {
+        "verdict": verdict,
+        "offer_info": extract_offer_info(offer_text),
         "score": score,
         "skills_score": skills_score,
         "criteria_score": criteria_score,
@@ -455,6 +473,58 @@ def extract_education(text: str, for_offer: bool = False):
             continue
         kept_clauses.append(clause)
     return _education_in(" ".join(kept_clauses))
+
+
+CITIES = (
+    "Casablanca", "Rabat", "Marrakech", "Agadir", "Tanger", "Fès",
+    "Meknès", "Oujda", "Kénitra", "Tétouan", "Mohammedia", "El Jadida",
+    "Errachidia", "Laâyoune", "Dakhla", "Béni Mellal", "Khouribga",
+    "Safi", "Nador", "Settat",
+)
+CONTRACTS = (
+    ("CDI", r"\bcdi\b"), ("CDD", r"\bcdd\b"),
+    ("Stage", r"\bstage\b"), ("Freelance", r"\bfreelance\b"),
+    ("Alternance", r"\balternance\b"),
+    ("Intérim", r"\binterim\b"),
+)
+
+
+def extract_offer_info(offer_text: str):
+    """Infos pratiques de l'offre : contrat, ville, salaire si présents.
+
+    Retourne une liste de libellés affichables, ex.
+    ["CDI", "Casablanca", "8 000 – 10 000 MAD"].
+    """
+    if not offer_text:
+        return []
+    norm = normalise(offer_text)
+    info = []
+    for label, pattern in CONTRACTS:
+        if re.search(pattern, norm):
+            info.append(label)
+            break
+    for city in CITIES:
+        if re.search(r"(?<![a-z])" + re.escape(normalise(city))
+                     + r"(?![a-z])", norm):
+            info.append(city)
+            break
+    salary = re.search(
+        r"(\d[\d\s.]{2,})\s*(?:-|a|–|—)\s*(\d[\d\s.]{2,})\s*"
+        r"(?:mad|dh|dirhams?)\b", norm)
+    if salary:
+        low = re.sub(r"\D", "", salary.group(1))
+        high = re.sub(r"\D", "", salary.group(2))
+        info.append(f"{int(low):,} – {int(high):,} MAD".replace(",", " "))
+    else:
+        salary = re.search(r"(\d[\d\s.]{2,})\s*(?:mad|dh|dirhams?)\b",
+                           norm)
+        if salary:
+            amount = re.sub(r"\D", "", salary.group(1))
+            if len(amount) >= 4:
+                info.append(f"{int(amount):,} MAD".replace(",", " "))
+    if "teletravail" in norm or "remote" in norm or "a distance" in norm:
+        info.append("Télétravail")
+    return info
 
 
 def analyse_criteria(cv_text: str, offer_text: str):
