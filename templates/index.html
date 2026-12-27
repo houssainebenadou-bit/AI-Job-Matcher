@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI Job Matcher + Skill Gap — ton score de compatibilité avec une offre</title>
   <meta name="description" content="Dépose ton CV, colle une offre d'emploi, découvre ton score de compatibilité et les compétences qu'il te manque.">
+  <meta name="author" content="El Houssaine Benadou">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AI Job Matcher + Skill Gap">
+  <meta property="og:description" content="Dépose ton CV, colle une offre, découvre ton score de compatibilité et les compétences qu'il te manque — gratuit, sans compte, CV jamais enregistré.">
+  <meta property="og:url" content="https://ai-job-matcher-ma.vercel.app">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='none' stroke='%232563eb' stroke-width='10'/%3E%3Ccircle cx='50' cy='50' r='18' fill='none' stroke='%232563eb' stroke-width='10'/%3E%3Ccircle cx='50' cy='50' r='6' fill='%232563eb'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -217,6 +224,26 @@
       </div>
     </section>
 
+
+    <section class="card" id="faq" aria-labelledby="titre-faq">
+      <h2 id="titre-faq">Questions fréquentes</h2>
+      <details><summary>Mon CV est-il enregistré quelque part ?</summary>
+        <p>Non. L'analyse par catalogue se fait en mémoire sur le serveur et
+        rien n'est conservé. Ton suivi de candidatures reste dans ton
+        navigateur (localStorage).</p></details>
+      <details><summary>Quand mon CV part-il chez Google ?</summary>
+        <p>Uniquement si tu coches toi-même l'analyse approfondie par IA
+        (Gemini) : le texte du CV et de l'offre est alors envoyé à Google
+        pour cette analyse, et pour elle seule.</p></details>
+      <details><summary>Le score garantit-il un entretien ?</summary>
+        <p>Non. C'est un repère indicatif, calculé par règles sur les
+        compétences détectées : lis toujours l'offre complète avant de
+        postuler.</p></details>
+      <details><summary>C'est gratuit ?</summary>
+        <p>Oui, sans compte et sans rien installer : tu déposes ton CV,
+        tu colles l'offre, tu obtiens ton score et tes écarts.</p></details>
+    </section>
+
     <p class="privacy">L'analyse par catalogue se fait sur ce serveur,
       en mémoire : rien n'est enregistré. Si tu coches l'analyse IA,
       le texte de ton CV et de l'offre est envoyé à Google (Gemini)
@@ -225,8 +252,10 @@
   </main>
 
   <footer>
-    <span>Projet étudiant — Python (Flask) · HTML · CSS · JavaScript</span>
-    <a href="https://github.com/houssainebenadou-bit/AI-Job-Matcher" target="_blank" rel="noopener">Code source sur GitHub</a>
+    <span>© 2026 El Houssaine Benadou — projet étudiant, Python (Flask) · HTML · CSS · JavaScript</span>
+    <span><a href="mailto:houssainebenadou@gmail.com">houssainebenadou@gmail.com</a> ·
+    <a href="https://github.com/houssainebenadou-bit" target="_blank" rel="noopener">GitHub</a> ·
+    <a href="https://github.com/houssainebenadou-bit/AI-Job-Matcher" target="_blank" rel="noopener">Code source</a></span>
   </footer>
   </div>
 </div>
