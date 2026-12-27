@@ -197,3 +197,14 @@ ai-job-matcher-v1/
 └── .github/workflows/ci.yml    # CI : pytest + ruff, Python 3.12
 ```
 
+## Qui est derrière ?
+
+AI Job Matcher est un projet d'**El Houssaine Benadou**, construit avec
+une assistance IA importante (voir la section sur la construction plus
+haut) et testé en CI à chaque modification. Un bug, une compétence
+manquante au catalogue, une idée ? Un e-mail à
+[houssainebenadou@gmail.com](mailto:houssainebenadou@gmail.com) ou un
+tour sur [github.com/houssainebenadou-bit](https://github.com/houssainebenadou-bit).
+
+© 2026 El Houssaine Benadou. Aucun fichier de licence n'est joint à ce
+dépôt : merci de contacter l'auteur avant toute réutilisation du code.
